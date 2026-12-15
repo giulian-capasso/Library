@@ -105,6 +105,9 @@ nav .tab.on{color:var(--acc)}
 .banner button{color:var(--acc);font-weight:600}
 #login{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto}
 .lg{padding:calc(var(--top) + 56px) 20px 40px}.lg h1{font-size:52px;margin-bottom:8px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 14px}
+.pick button{display:block}.pick span{display:block;font-size:11px;color:var(--mute);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det .cv{cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(var(--bot) + 140px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -390,11 +393,41 @@ function showItem(id){
     <div class="rate" id="rate">${stars}${ro ? '' : `<button class="no ${it.rating===0?'on':''}" data-r="0">Non mi è piaciuto</button>`}</div>
     ${ro ? `<p class="hint">${esc(T.st[STS.indexOf(it.status)])}</p>` : `<div class="seg" id="seg">${STS.map((s,i) => `<button data-s="${s}" class="${it.status===s?'on':''}">${T.st[i]}</button>`).join('')}</div>`}
     ${it.review ? `<div class="review">${esc(it.review)}</div>` : (ro ? '' : `<button class="review ph" id="addRev" style="width:100%;text-align:left">Scrivi una recensione…</button>`)}
+    ${ro ? '' : '<button class="btn" id="bCover">Cambia copertina</button>'}
   `, ['Chiudi', closeSheet], ro ? null : ['Modifica', () => editItem(it)]);
   if (ro) return;
   $('#rate').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const n = +b.dataset.r; it.rating = n === 0 ? (it.rating === 0 ? null : 0) : (it.rating === n ? n - .5 : it.rating === n - .5 ? null : n); save(it); showItem(id); };
   $('#seg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; it.status = b.dataset.s; if (it.status==='done' && !it.when) it.when = thisMonth(); save(it); showItem(id); };
   const ar = $('#addRev'); if (ar) ar.onclick = () => editItem(it, true);
+  $('#bCover').onclick = () => pickCover(it);
+  $('#sbody .det .cv').onclick = () => pickCover(it);
+}
+
+function pickCover(it){
+  const start = [it.title, it.type === 'book' ? it.creator : ''].filter(Boolean).join(' ');
+  openSheet('Copertina', `
+    <div class="field"><input id="pq" type="search" value="${esc(start)}" enterkeyhint="search" autocomplete="off"></div>
+    <div id="pres"><p class="hint">Cerco…</p></div>
+    <div class="field"><label>Oppure incolla il link di un'immagine</label><input id="pu" type="url" inputmode="url" placeholder="https://…"></div>
+    <button class="btn" id="pUse">Usa questo link</button>
+    <button class="btn" id="pNone" style="background:none;color:var(--mute)">Nessuna copertina</button>
+  `, ['Indietro', () => showItem(it.id)]);
+  let seq = 0, list = [];
+  const set = url => { it.cover = url; delete it.coverTry; save(it); showItem(it.id); toast('Copertina aggiornata'); };
+  async function go(){
+    const q = $('#pq').value.trim(), my = ++seq; if (q.length < 2) return;
+    $('#pres').innerHTML = '<p class="hint">Cerco…</p>'; netFail = 0;
+    const extra = it.type === 'book' ? SRC.book(it.title) : Promise.resolve([]);
+    const [a, b] = await Promise.all([SRC[it.type](q), extra]); if (my !== seq) return;
+    const seen = new Set(); list = [...a, ...b].filter(r => r.cover && !seen.has(r.cover) && seen.add(r.cover)).slice(0, 18);
+    $('#pres').innerHTML = list.length ? `<div class="pick">${list.map((r,i) => `<button data-i="${i}" aria-label="${esc(r.title)}">${coverHTML({title:r.title, cover:r.cover})}<span>${esc([r.title, r.year].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`
+      : `<p class="hint">${netFail ? 'Non riesco a raggiungere i siti di ricerca.' : 'Nessuna immagine trovata: prova a cambiare le parole, per esempio il titolo originale.'}</p>`;
+  }
+  let t; $('#pq').oninput = () => { clearTimeout(t); t = setTimeout(go, 500); };
+  $('#pres').onclick = e => { const b = e.target.closest('[data-i]'); if (b) set(list[+b.dataset.i].cover); };
+  $('#pUse').onclick = () => { const u = $('#pu').value.trim(); if (!/^https?:\/\//.test(u)) return toast('Serve un link che inizia con https://'); set(u); };
+  $('#pNone').onclick = () => set('');
+  go();
 }
 
 function editItem(it, focusReview){

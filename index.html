@@ -20,6 +20,7 @@
 :root{color-scheme:dark;--bg:#14110f;--card:#211c18;--line:#2f2924;--ink:#f3ece4;--mute:#a39686;--acc:#f0a14a;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom);--serif:"Instrument Serif",ui-serif,Georgia,serif}
 @media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f6f1ea;--card:#ece4d9;--line:#ddd2c4;--ink:#1d1814;--mute:#776a5c;--acc:#c46a12}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 body.lock{overflow:hidden}
@@ -108,6 +109,19 @@ nav .tab.on{color:var(--acc)}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 14px}
 .pick button{display:block}.pick span{display:block;font-size:11px;color:var(--mute);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .det .cv{cursor:pointer}
+.it.sel .cv{outline:3px solid var(--acc);outline-offset:2px}
+.it .ck{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:12px;background:#0007;border:2px solid #fff;z-index:2}
+.it.sel .ck{background:var(--acc);border-color:var(--acc)}
+.it.sel .ck::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #1b1208;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.selbar{position:fixed;left:0;right:0;bottom:calc(var(--bot) + 66px);z-index:7;padding:0 12px}
+.selbar .wrap{display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 16px;box-shadow:0 10px 30px -10px #000c}
+.selbar span{flex:1;font-size:15px;font-weight:600}
+.selbar button{padding:10px 12px;border-radius:10px;font-weight:600;font-size:15px;min-height:44px}
+.selbar .go{background:var(--acc);color:#1b1208}
+.rprev{display:block;width:100%;border-radius:12px;background:var(--card);margin:4px 0 14px;min-height:200px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.opts .chip{min-height:38px}
+.sw{width:14px;height:14px;border-radius:7px;display:inline-block;vertical-align:-2px;margin-right:6px;border:1px solid #fff4}
 .toast{position:fixed;left:50%;bottom:calc(var(--bot) + 140px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -119,6 +133,7 @@ nav .tab.on{color:var(--acc)}
   <div class="hrow">
     <h1 id="ttl">Libri</h1>
     <button class="ib" id="bSearch" aria-label="Cerca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="ib" id="bShare" aria-label="Crea immagine recap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
     <button class="ib" id="bMenu" aria-label="Altro"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
   <div class="search" id="sWrap"><input id="q" type="search" placeholder="Cerca nella libreria" autocomplete="off"></div>
@@ -129,6 +144,7 @@ nav .tab.on{color:var(--acc)}
 <nav><div class="wrap" id="tabs"></div></nav>
 <div class="ov" id="ov"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="bar" id="sbar"></div><div class="body" id="sbody"></div></section>
+<div class="selbar" id="selbar" hidden><div class="wrap"><span id="selN"></span><button id="selAll">Tutti</button><button id="selX">Annulla</button><button class="go" id="selGo">Crea</button></div></div>
 <div class="toast" id="toast"></div>
 <section id="login" hidden></section>
 <input type="file" id="file" accept=".csv,.json,text/csv,application/json" hidden>
@@ -257,6 +273,7 @@ async function friendsView(){
     await sb.from('members').delete().eq('email', b.dataset.rm); friendsView(); };
 }
 
+let sel = null;
 let ui = {type:'book', status:'all', sort:'recent', q:'', friend:null};
 try { Object.assign(ui, JSON.parse(localStorage.getItem('mylib_ui')||'{}'), {friend:null, q:''}); } catch(e) {}
 const saveUi = () => { try { localStorage.setItem('mylib_ui', JSON.stringify({type:ui.type,status:ui.status,sort:ui.sort})); } catch(e){} };
@@ -346,7 +363,8 @@ function starsHTML(r){
   return `<span class="stars" style="--p:${r/5*100}%">★★★★★</span>`;
 }
 function itemHTML(it){
-  return `<button class="it" data-id="${esc(it.id)}">${coverHTML(it)}<div class="st">${it.status==='doing' ? '<i class="dot"></i>' + TYPES[it.type].st[1] : starsHTML(it.rating)}</div></button>`;
+  const on = sel && sel.has(it.id);
+  return `<button class="it ${on ? 'sel' : ''}" data-id="${esc(it.id)}">${sel ? coverHTML(it).replace('<div class="cv">', '<div class="cv"><i class="ck"></i>') : coverHTML(it)}<div class="st">${it.status==='doing' ? '<i class="dot"></i>' + TYPES[it.type].st[1] : starsHTML(it.rating)}</div></button>`;
 }
 function view(){
   const q = norm(ui.q);
@@ -366,7 +384,7 @@ function render(){
   $('#grid').innerHTML = list.map(itemHTML).join('');
   $('#empty').innerHTML = list.length ? '' : `<div class="empty"><b>${ui.q ? 'Nessun risultato' : 'Ancora vuoto'}</b>${ui.q || ui.status!=='all' ? 'Prova a cambiare filtro.' : (readOnly() ? '' : `Tocca + per aggiungere il primo ${T.one}.`)}${VAULT && !db.items.length && !readOnly() ? '<button class="btn pri" id="bVault" style="margin-top:20px">Carica la mia libreria</button>' : ''}</div>`;
   $('#friend').innerHTML = cloud() && me.role !== 'owner' ? `<div class="banner"><span>Libreria di <b>${esc(db.owner||'un amico')}</b></span></div>` : ui.friend ? `<div class="banner"><span>Libreria di <b>${esc(ui.friend.owner||'un amico')}</b> · sola lettura</span><button id="bBack">Torna alla mia</button></div>` : '';
-  $('#bAdd').hidden = readOnly();
+  $('#bAdd').hidden = readOnly() || !!sel;
 }
 function paintOne(it){ const el = document.querySelector(`.it[data-id="${CSS.escape(it.id)}"]`); if (el) el.outerHTML = itemHTML(it); }
 
@@ -573,11 +591,114 @@ async function logout(){ await flush(); await sb.auth.signOut(); me = null; loca
 /* ---------- eventi ---------- */
 let tt;
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
-$('#tabs').onclick = e => { const b = e.target.closest('[data-type]'); if (!b) return; if (ui.type === b.dataset.type) { window.scrollTo({top:0, behavior:'smooth'}); return; } ui.type = b.dataset.type; ui.status = 'all'; saveUi(); render(); window.scrollTo(0,0); };
+$('#tabs').onclick = e => { const b = e.target.closest('[data-type]'); if (!b) return; if (ui.type === b.dataset.type) { window.scrollTo({top:0, behavior:'smooth'}); return; } ui.type = b.dataset.type; ui.status = 'all'; sel = null; saveUi(); render(); paintSel(); window.scrollTo(0,0); };
 $('#chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
   if (b.hasAttribute('data-sort')) { const o = ['recent','rating','title']; ui.sort = o[(o.indexOf(ui.sort)+1)%3]; } else ui.status = b.dataset.st;
   saveUi(); render(); };
-$('#grid').onclick = e => { const b = e.target.closest('.it'); if (b) showItem(b.dataset.id); };
+$('#grid').onclick = e => { const b = e.target.closest('.it'); if (!b) return;
+  if (sel) { const id = b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); paintSel(); paintOne(items().find(i => i.id === id)); return; }
+  showItem(b.dataset.id); };
+function paintSel(){ $('#selbar').hidden = !sel; $('#bAdd').hidden = !!sel || readOnly(); if (sel) $('#selN').textContent = sel.size ? `${sel.size} scelti` : 'Tocca i titoli'; }
+$('#bShare').onclick = () => { if (sel) { sel = null; } else { sel = new Set(); toast('Scegli i titoli per l\'immagine'); } render(); paintSel(); };
+$('#selX').onclick = () => { sel = null; render(); paintSel(); };
+$('#selAll').onclick = () => { const v = view(); const all = v.every(i => sel.has(i.id)); v.forEach(i => all ? sel.delete(i.id) : sel.add(i.id)); render(); paintSel(); };
+$('#selGo').onclick = () => { if (!sel.size) return toast('Scegli almeno un titolo'); const pick = view().filter(i => sel.has(i.id)); recapStudio(pick.length ? pick : items().filter(i => sel.has(i.id))); };
+
+/* ---------- immagine recap ---------- */
+const THEMES = {
+  scuro:  {name:'Scuro',  bg:['#14110f','#231c17'], ink:'#f3ece4', mute:'#a39686', acc:'#f0a14a', card:'#2a231d'},
+  carta:  {name:'Carta',  bg:['#f6f1ea','#e9dfd1'], ink:'#1d1814', mute:'#776a5c', acc:'#c46a12', card:'#ffffff'},
+  mare:   {name:'Mare',   bg:['#0e2230','#14384a'], ink:'#eaf4f7', mute:'#9bbccb', acc:'#7fd1e0', card:'#123044'},
+  bosco:  {name:'Bosco',  bg:['#10221b','#1b3a2d'], ink:'#ecf5ee', mute:'#9fc0a9', acc:'#e9c46a', card:'#16302a'}
+};
+const FORMATS = {post:{name:'Post 4:5', h:1350}, square:{name:'Quadrato', h:1080}, story:{name:'Storia 9:16', h:1920}};
+let rc = {format:'post', theme:'scuro', titles:true, stars:true, title:''};
+try { Object.assign(rc, JSON.parse(localStorage.getItem('mylib_recap')||'{}')); } catch(e) {}
+const imgCache = {};
+function loadImg(url){
+  if (!url) return Promise.resolve(null);
+  if (imgCache[url]) return imgCache[url];
+  const one = (src, cors) => new Promise(res => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; const t = setTimeout(() => res(null), 9000);
+    i.onload = () => { clearTimeout(t); res(i.naturalWidth > 2 ? i : null); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src; });
+  return imgCache[url] = one(url, true).then(i => i || one(`https://images.weserv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//,''))}&w=600&output=jpg`, true));
+}
+function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function starPath(ctx, cx, cy, R){ ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? R*.45 : R, a = -Math.PI/2 + k*Math.PI/5; ctx.lineTo(cx + r*Math.cos(a), cy + r*Math.sin(a)); } ctx.closePath(); }
+function fitLine(ctx, text, w){ if (ctx.measureText(text).width <= w) return text; let t = text; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0,-1); return t.trim() + '…'; }
+function wrap(ctx, text, w, max){ const words = text.split(' '), out = []; let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { out.push(line); line = wd; } else line = t; } if (line) out.push(line); if (out.length > max) { out.length = max; out[max-1] = fitLine(ctx, out[max-1] + '…', w); } return out; }
+async function drawRecap(list){
+  const T = THEMES[rc.theme], W = 1080, H = FORMATS[rc.format].h, pad = 72;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
+  try { await document.fonts.load('80px "Instrument Serif"'); } catch(e) {}
+  const serif = '"Instrument Serif", Georgia, serif', sans = '-apple-system, "SF Pro Text", system-ui, sans-serif';
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  let y = pad + (rc.format === 'story' ? 80 : 0);
+  ctx.fillStyle = T.ink; ctx.font = `400 ${rc.format === 'square' ? 72 : 84}px ${serif}`; ctx.textBaseline = 'top';
+  const tl = wrap(ctx, rc.title || 'La mia libreria', W - pad*2, 2); for (const l of tl) { ctx.fillText(l, pad, y); y += rc.format === 'square' ? 76 : 88; }
+  ctx.fillStyle = T.mute; ctx.font = `500 30px ${sans}`; ctx.fillText(`${list.length} ${list.length === 1 ? 'titolo' : 'titoli'}`, pad, y + 6); y += 70;
+  const foot = 70, availW = W - pad*2, availH = H - y - pad - foot + 20, n = list.length;
+  let cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5; if (rc.format === 'story' && n > 4 && n <= 12) cols = 3;
+  const rows = Math.ceil(n / cols), gap = cols >= 4 ? 20 : 28;
+  const fs = cols <= 2 ? 30 : cols === 3 ? 24 : 20, meta = (rc.titles ? fs + 10 : 0) + (rc.stars ? fs + 8 : 0) + (rc.titles || rc.stars ? 10 : 0);
+  let cw = (availW - gap*(cols-1)) / cols, ch = cw * 1.5; const maxCh = (availH - gap*(rows-1)) / rows - meta;
+  if (ch > maxCh) { ch = Math.max(60, maxCh); cw = ch / 1.5; }
+  const gridH = rows*(ch+meta) + (rows-1)*gap; let top = y + Math.max(0, (availH - gridH) / 2);
+  const imgs = await Promise.all(list.map(i => loadImg(i.cover)));
+  list.forEach((it, k) => {
+    const r = Math.floor(k / cols), inRow = r === rows-1 ? n - r*cols : cols, rowW = inRow*cw + (inRow-1)*gap;
+    const x = (W - rowW)/2 + (k % cols)*(cw+gap), yy = top + r*(ch+meta+gap);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; rr(ctx, x, yy, cw, ch, 12); ctx.fillStyle = T.card; ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, x, yy, cw, ch, 12); ctx.clip();
+    const im = imgs[k];
+    if (im) { const s = Math.max(cw/im.naturalWidth, ch/im.naturalHeight), iw = im.naturalWidth*s, ih = im.naturalHeight*s; ctx.drawImage(im, x + (cw-iw)/2, yy + (ch-ih)/2, iw, ih); }
+    else { const h = hue(it.title), gg = ctx.createLinearGradient(x, yy, x+cw, yy+ch); gg.addColorStop(0, `hsl(${h} 35% 34%)`); gg.addColorStop(1, `hsl(${(h+40)%360} 40% 14%)`); ctx.fillStyle = gg; ctx.fillRect(x, yy, cw, ch);
+      ctx.fillStyle = '#fff'; ctx.font = `400 ${Math.round(cw/7)}px ${serif}`; const ls = wrap(ctx, it.title, cw - 24, 4); ls.forEach((l, j) => ctx.fillText(l, x + 12, yy + ch - 16 - (ls.length - j) * cw/6.5)); }
+    ctx.restore();
+    let my = yy + ch + 12;
+    if (rc.titles) { ctx.fillStyle = T.ink; ctx.font = `600 ${fs}px ${sans}`; ctx.fillText(fitLine(ctx, it.title, cw), x, my); my += fs + 10; }
+    if (rc.stars && it.rating != null) {
+      if (it.rating === 0) { ctx.fillStyle = T.mute; ctx.font = `500 ${fs-2}px ${sans}`; ctx.fillText('Non mi è piaciuto', x, my); }
+      else { const R = fs*.5; for (let s2 = 0; s2 < 5; s2++) { const cx = x + R + s2*R*2.3, cy = my + R; starPath(ctx, cx, cy, R); ctx.fillStyle = T.mute + '55'; ctx.fill();
+        const f = Math.max(0, Math.min(1, it.rating - s2)); if (f > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - R, cy - R, R*2*f, R*2); ctx.clip(); starPath(ctx, cx, cy, R); ctx.fillStyle = T.acc; ctx.fill(); ctx.restore(); } } }
+    }
+  });
+  ctx.fillStyle = T.mute; ctx.font = `400 34px ${serif}`; ctx.textBaseline = 'alphabetic'; ctx.fillText('MyLib', pad, H - pad + 10);
+  let tainted = false; const blob = await new Promise(res => { try { c.toBlob(res, 'image/png'); } catch(e) { tainted = true; res(null); } });
+  return {blob, missing: imgs.filter((im, k) => !im && list[k].cover).length, tainted};
+}
+let recapFile = null;
+function recapStudio(list){
+  const T = TYPES[ui.type], yr = new Date().getFullYear();
+  if (!rc.title || rc.auto) { rc.title = `${T.name} · ${yr}`; rc.auto = true; }
+  openSheet('Immagine', `
+    <img class="rprev" id="rimg" alt="Anteprima dell'immagine">
+    <p class="hint" id="rmsg">Preparo l'immagine…</p>
+    <button class="btn pri" id="rShare" disabled>Condividi o salva</button>
+    <div class="field" style="margin-top:18px"><label>Titolo</label><input id="rT" value="${esc(rc.title)}"></div>
+    <div class="opts" id="rF">${Object.entries(FORMATS).map(([k,f]) => `<button class="chip ${rc.format===k?'on':''}" data-f="${k}">${f.name}</button>`).join('')}</div>
+    <div class="opts" id="rTh">${Object.entries(THEMES).map(([k,t]) => `<button class="chip ${rc.theme===k?'on':''}" data-t="${k}"><i class="sw" style="background:${t.bg[1]}"></i>${t.name}</button>`).join('')}</div>
+    <label class="check"><input type="checkbox" id="rTi" ${rc.titles?'checked':''}> Mostra i titoli</label>
+    <label class="check"><input type="checkbox" id="rSt" ${rc.stars?'checked':''}> Mostra le stelle</label>
+  `, ['Indietro', () => { closeSheet(); paintSel(); }]);
+  let job = 0;
+  const redo = async () => { try { localStorage.setItem('mylib_recap', JSON.stringify(rc)); } catch(e) {}
+    const my = ++job; $('#rShare').disabled = true; $('#rmsg').textContent = 'Preparo l\'immagine…';
+    const {blob, missing} = await drawRecap(list); if (my !== job) return;
+    if (!blob) { $('#rmsg').textContent = 'Non riesco a creare l\'immagine: prova a togliere qualche copertina.'; return; }
+    const old = $('#rimg').src; $('#rimg').src = URL.createObjectURL(blob); if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+    recapFile = new File([blob], `mylib-${rc.format}.png`, {type:'image/png'});
+    $('#rmsg').textContent = missing ? `${missing} copertine non sono arrivate: al loro posto c'è il riquadro colorato.` : 'Puoi anche tenere premuta l\'immagine per salvarla in Foto.';
+    $('#rShare').disabled = false; };
+  $('#rShare').onclick = async () => { if (!recapFile) return;
+    try { if (navigator.canShare && navigator.canShare({files:[recapFile]})) { await navigator.share({files:[recapFile]}); return; } } catch(e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = $('#rimg').src; a.download = recapFile.name; a.click(); };
+  let t; $('#rT').oninput = e => { rc.title = e.target.value; rc.auto = false; clearTimeout(t); t = setTimeout(redo, 400); };
+  $('#rF').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; rc.format = b.dataset.f; $('#rF').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); redo(); };
+  $('#rTh').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; rc.theme = b.dataset.t; $('#rTh').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); redo(); };
+  $('#rTi').onchange = e => { rc.titles = e.target.checked; redo(); };
+  $('#rSt').onchange = e => { rc.stars = e.target.checked; redo(); };
+  redo();
+}
 $('#friend').onclick = e => { if (e.target.id === 'bBack') { ui.friend = null; render(); } };
 $('#bSearch').onclick = () => { const w = $('#sWrap'); w.classList.toggle('on'); if (w.classList.contains('on')) $('#q').focus(); else { $('#q').value = ''; ui.q = ''; render(); } };
 $('#q').oninput = e => { ui.q = e.target.value; render(); };

@@ -45,7 +45,7 @@ main{padding:8px 16px calc(var(--bot) + 96px)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
 .it{display:block;text-align:left;width:100%}
 .cv{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--card);box-shadow:0 6px 16px -8px #0009}
-.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cv .ph{position:absolute;inset:0;padding:10px 8px;display:flex;flex-direction:column;justify-content:flex-end;font:400 17px/1.1 var(--serif);color:#fff;background:linear-gradient(160deg,var(--c1),var(--c2))}
 .cv .ph em{font:500 11px/1.2 system-ui;font-style:normal;opacity:.75;margin-top:4px}
 .it .st{margin-top:6px;font-size:12px;height:15px;color:var(--mute);display:flex;align-items:center;gap:4px}
@@ -268,30 +268,38 @@ function jsonp(url){ return new Promise((res, rej) => { const cb = '__mylib' + (
 let netFail = 0;
 const SRC = {
   async book(q){
-    const gb = getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books`)
-      .then(d => (d.items||[]).map(v => { const i = v.volumeInfo; return {title:i.title, creator:(i.authors||[]).join(', '), year:(i.publishedDate||'').slice(0,4), cover:i.imageLinks ? (i.imageLinks.thumbnail||i.imageLinks.smallThumbnail).replace('http:','https:').replace('&edge=curl','') : ''}; }))
-      .catch(() => { netFail++; return []; });
+    const ap = itunes(q, 'ebook', 'ebook');
     const ol = getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=title,author_name,first_publish_year,cover_i`)
       .then(d => (d.docs||[]).map(v => ({title:v.title, creator:(v.author_name||[]).join(', '), year:String(v.first_publish_year||''), cover:v.cover_i ? `https://covers.openlibrary.org/b/id/${v.cover_i}-L.jpg` : ''})))
       .catch(() => { netFail++; return []; });
-    const [a, b] = await Promise.all([gb, ol]);
-    const out = [...a.filter(r => r.cover), ...b.filter(r => r.cover), ...a.filter(r => !r.cover), ...b.filter(r => !r.cover)];
+    const [a, b] = await Promise.all([ap, ol]);
+    const out = [...a.filter(r => r.cover), ...b.filter(r => r.cover), ...b.filter(r => !r.cover)];
     return out.length ? out : wiki(q, 'novel');
   },
-  game(q){ return wiki(q, 'video game'); },
-  async movie(q){ return [...await itunes(q,'movie','movie'), ...await wiki(q,'film')]; },
-  async series(q){ return [...await itunes(q,'tvShow','tvSeason'), ...await wiki(q,'TV series')]; }
+  async game(q){
+    const [w, a] = await Promise.all([wiki(q, 'video game'), itunes(q, 'software', 'software')]);
+    return [...w.filter(r => r.cover), ...a, ...w.filter(r => !r.cover)];
+  },
+  async movie(q){ const [w, a] = await Promise.all([wiki(q,'film'), itunes(q,'movie','movie')]); return [...w.filter(r => r.cover), ...a, ...w.filter(r => !r.cover)]; },
+  async series(q){
+    const tm = getJSON(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`)
+      .then(d => d.map(({show:x}) => ({title:x.name, creator:x.network?.name || x.webChannel?.name || '', year:(x.premiered||'').slice(0,4), cover:(x.image?.original || x.image?.medium || '').replace('http:','https:')})))
+      .catch(() => { netFail++; return []; });
+    const [t, w] = await Promise.all([tm, wiki(q,'TV series')]);
+    return [...t.filter(r => r.cover), ...w.filter(r => r.cover), ...t.filter(r => !r.cover)];
+  }
 };
 async function itunes(q, media, entity){
   try {
-    const d = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=${media}&entity=${entity}&limit=6&country=it`);
+    const u = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=${media}&entity=${entity}&limit=6&country=it`;
+    const d = await getJSON(u).catch(() => jsonp(u));
     const seen = new Set();
-    return (d.results||[]).map(r => ({title:(r.trackName||r.collectionName||'').replace(/,? (Stagione|Season) \d+.*$/i,''), creator:r.artistName||'', year:(r.releaseDate||'').slice(0,4), cover:(r.artworkUrl100||'').replace('100x100','600x600')}))
+    return (d.results||[]).filter(r => media !== 'software' || r.primaryGenreName === 'Games' || (r.genres||[]).includes('Games')).map(r => ({title:(r.trackName||r.collectionName||'').replace(/,? (Stagione|Season) \d+.*$/i,''), creator:r.artistName||'', year:(r.releaseDate||'').slice(0,4), cover:(r.artworkUrl512||r.artworkUrl100||'').replace(/\d+x\d+(bb)?\./,'600x600bb.')}))
       .filter(r => { const k = norm(r.title); if (seen.has(k)) return false; seen.add(k); return true; });
   } catch(e) { netFail++; return []; }
 }
 async function wiki(q, hint, exact){
-  const base = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|description&piprop=thumbnail&pithumbsize=600&redirects=1';
+  const base = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|description&piprop=thumbnail&pithumbsize=600&pilicense=any&redirects=1';
   try {
     const d = await getJSON(exact ? `${base}&titles=${encodeURIComponent(exact)}` : `${base}&generator=search&gsrlimit=6&gsrsearch=${encodeURIComponent(q + ' ' + hint)}`);
     return Object.values(d.query?.pages||{}).filter(p => !p.missing).sort((a,b) => (a.index||0)-(b.index||0))
@@ -303,15 +311,19 @@ async function findCover(it){
   let r = [];
   if (it.type === 'game' && it.wiki) r = await wiki('', '', it.wiki);
   if (!r.some(x => x.cover)) r = await SRC[it.type](it.q || [it.title, it.type==='book' ? it.creator : ''].join(' '));
-  const hit = r.find(x => x.cover && norm(x.title).includes(norm(it.title).split(' ')[0])) || r.find(x => x.cover);
+  const first = norm(it.title).split(' ').find(w => w.length > 2) || norm(it.title);
+  const full = norm(it.title), same = x => { const t = norm(x.title); return t.includes(full) || (t.length > 3 && full.includes(t)); };
+  const hit = it.type === 'game' ? r.find(x => x.cover && same(x)) : r.find(x => x.cover && norm(x.title).includes(first)) || (it.type === 'book' ? r.find(x => x.cover && it.creator && norm(x.creator).includes(norm(it.creator).split(' ').pop())) : r.find(x => x.cover));
+  if (!hit && it.type === 'book' && it.title !== it.q) { const r2 = await SRC.book(it.title); const h2 = r2.find(x => x.cover && norm(x.title).includes(first)); if (h2) return h2.cover; }
   return hit ? hit.cover : '';
 }
 const imgOk = u => new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 2); i.onerror = () => res(false); i.src = u; });
 let coverBusy = false;
 async function fillCovers(){
   if (coverBusy || readOnly()) return; coverBusy = true;
-  const todo = db.items.filter(i => i.cover === undefined);
-  const next = async () => { const it = todo.shift(); if (!it) return; try { it.cover = await findCover(it); } catch(e) { it.cover = ''; } save(it); paintOne(it); return next(); };
+  const day = new Date().toDateString();
+  const todo = db.items.filter(i => i.cover === undefined || (i.cover === '' && i.coverTry !== day));
+  const next = async () => { const it = todo.shift(); if (!it) return; try { it.cover = await findCover(it); } catch(e) { it.cover = ''; } if (!it.cover) it.coverTry = day; save(it); paintOne(it); return next(); };
   netFail = 0; const n = todo.length;
   await Promise.all([next(), next(), next()]);
   coverBusy = false;

@@ -612,7 +612,7 @@ const THEMES = {
   bosco:  {name:'Bosco',  bg:['#10221b','#1b3a2d'], ink:'#ecf5ee', mute:'#9fc0a9', acc:'#e9c46a', card:'#16302a'}
 };
 const FORMATS = {post:{name:'Post 4:5', h:1350}, square:{name:'Quadrato', h:1080}, story:{name:'Storia 9:16', h:1920}};
-let rc = {format:'post', theme:'scuro', titles:true, stars:true, title:''};
+let rc = {format:'post', theme:'scuro', titles:true, stars:true, reviews:false, title:''};
 try { Object.assign(rc, JSON.parse(localStorage.getItem('mylib_recap')||'{}')); } catch(e) {}
 const imgCache = {};
 function loadImg(url){
@@ -639,11 +639,42 @@ async function drawRecap(list){
   const foot = 70, availW = W - pad*2, availH = H - y - pad - foot + 20, n = list.length;
   let cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5; if (rc.format === 'story' && n > 4 && n <= 12) cols = 3;
   const rows = Math.ceil(n / cols), gap = cols >= 4 ? 20 : 28;
-  const fs = cols <= 2 ? 30 : cols === 3 ? 24 : 20, meta = (rc.titles ? fs + 10 : 0) + (rc.stars ? fs + 8 : 0) + (rc.titles || rc.stars ? 10 : 0);
+  const fs = cols <= 2 ? 30 : cols === 3 ? 24 : 20, rfs = fs - 4, rlh = rfs + 7;
+  const showRev = rc.reviews && list.some(i => i.review), rLines = showRev ? (cols === 1 ? 6 : cols === 2 ? 4 : cols === 3 ? 3 : 2) : 0;
+  const meta = (rc.titles ? fs + 10 : 0) + (rc.stars ? fs + 8 : 0) + (rLines ? rLines * rlh + 8 : 0) + (rc.titles || rc.stars || rLines ? 10 : 0);
   let cw = (availW - gap*(cols-1)) / cols, ch = cw * 1.5; const maxCh = (availH - gap*(rows-1)) / rows - meta;
   if (ch > maxCh) { ch = Math.max(60, maxCh); cw = ch / 1.5; }
   const gridH = rows*(ch+meta) + (rows-1)*gap; let top = y + Math.max(0, (availH - gridH) / 2);
   const imgs = await Promise.all(list.map(i => loadImg(i.cover)));
+  const drawCover = (it, im, x, yy, w, h) => {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; rr(ctx, x, yy, w, h, 12); ctx.fillStyle = T.card; ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, x, yy, w, h, 12); ctx.clip();
+    if (im) { const sc = Math.max(w/im.naturalWidth, h/im.naturalHeight), iw = im.naturalWidth*sc, ih = im.naturalHeight*sc; ctx.drawImage(im, x + (w-iw)/2, yy + (h-ih)/2, iw, ih); }
+    else { const hh = hue(it.title), gg = ctx.createLinearGradient(x, yy, x+w, yy+h); gg.addColorStop(0, `hsl(${hh} 35% 34%)`); gg.addColorStop(1, `hsl(${(hh+40)%360} 40% 14%)`); ctx.fillStyle = gg; ctx.fillRect(x, yy, w, h);
+      ctx.fillStyle = '#fff'; ctx.font = `400 ${Math.round(w/7)}px ${serif}`; const ls = wrap(ctx, it.title, w - 24, 4); ls.forEach((l, j) => ctx.fillText(l, x + 12, yy + h - 16 - (ls.length - j) * w/6.5)); }
+    ctx.restore(); };
+  const drawStars = (it, x, my, size) => {
+    if (it.rating == null) return;
+    if (it.rating === 0) { ctx.fillStyle = T.mute; ctx.font = `500 ${size-2}px ${sans}`; ctx.fillText('Non mi è piaciuto', x, my); return; }
+    const R = size*.5; for (let s2 = 0; s2 < 5; s2++) { const cx = x + R + s2*R*2.3, cy = my + R; starPath(ctx, cx, cy, R); ctx.fillStyle = T.mute + '55'; ctx.fill();
+      const f = Math.max(0, Math.min(1, it.rating - s2)); if (f > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - R, cy - R, R*2*f, R*2); ctx.clip(); starPath(ctx, cx, cy, R); ctx.fillStyle = T.acc; ctx.fill(); ctx.restore(); } } };
+  if (showRev && n <= (rc.format === 'story' ? 7 : rc.format === 'square' ? 4 : 5)) {
+    const g2 = 32, rowH = Math.min(420, (availH - g2*(n-1)) / n), coverH = rowH, coverW = coverH / 1.5, tx = pad + coverW + 36, tw = W - pad - tx;
+    const tfs = Math.max(26, Math.min(44, rowH / 7)), sfs = Math.round(tfs * .8), vfs = Math.max(22, Math.round(tfs * .72)), vlh = vfs + 10;
+    let yy = y + Math.max(0, (availH - (n*rowH + (n-1)*g2)) / 2);
+    list.forEach((it, k) => {
+      drawCover(it, imgs[k], pad, yy, coverW, coverH);
+      let my = yy + 4;
+      if (rc.titles) { ctx.fillStyle = T.ink; ctx.font = `400 ${tfs+6}px ${serif}`; wrap(ctx, it.title, tw, 2).forEach(l => { ctx.fillText(l, tx, my); my += tfs + 8; }); my += 4; }
+      if (rc.stars && it.rating != null) { drawStars(it, tx, my, sfs); my += sfs + 16; }
+      if (it.review) { ctx.fillStyle = T.mute; ctx.font = `italic 400 ${vfs}px ${sans}`; const maxL = Math.max(1, Math.floor((yy + rowH - my) / vlh));
+        wrap(ctx, it.review.replace(/\s+/g, ' ').trim(), tw, maxL).forEach((l, j) => ctx.fillText(l, tx, my + j * vlh)); }
+      yy += rowH + g2;
+    });
+    ctx.fillStyle = T.mute; ctx.font = `400 34px ${serif}`; ctx.textBaseline = 'alphabetic'; ctx.fillText('MyLib', pad, H - pad + 10);
+    const blob2 = await new Promise(res => { try { c.toBlob(res, 'image/png'); } catch(e) { res(null); } });
+    return {blob: blob2, missing: imgs.filter((im, k) => !im && list[k].cover).length};
+  }
   list.forEach((it, k) => {
     const r = Math.floor(k / cols), inRow = r === rows-1 ? n - r*cols : cols, rowW = inRow*cw + (inRow-1)*gap;
     const x = (W - rowW)/2 + (k % cols)*(cw+gap), yy = top + r*(ch+meta+gap);
@@ -661,6 +692,9 @@ async function drawRecap(list){
       else { const R = fs*.5; for (let s2 = 0; s2 < 5; s2++) { const cx = x + R + s2*R*2.3, cy = my + R; starPath(ctx, cx, cy, R); ctx.fillStyle = T.mute + '55'; ctx.fill();
         const f = Math.max(0, Math.min(1, it.rating - s2)); if (f > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - R, cy - R, R*2*f, R*2); ctx.clip(); starPath(ctx, cx, cy, R); ctx.fillStyle = T.acc; ctx.fill(); ctx.restore(); } } }
     }
+    if (rc.stars) my += fs + 8;
+    if (rLines && it.review) { ctx.fillStyle = T.mute; ctx.font = `italic 400 ${rfs}px ${sans}`;
+      wrap(ctx, it.review.replace(/\s+/g, ' ').trim(), cw, rLines).forEach((l, j) => ctx.fillText(l, x, my + 4 + j * rlh)); }
   });
   ctx.fillStyle = T.mute; ctx.font = `400 34px ${serif}`; ctx.textBaseline = 'alphabetic'; ctx.fillText('MyLib', pad, H - pad + 10);
   let tainted = false; const blob = await new Promise(res => { try { c.toBlob(res, 'image/png'); } catch(e) { tainted = true; res(null); } });
@@ -679,6 +713,7 @@ function recapStudio(list){
     <div class="opts" id="rTh">${Object.entries(THEMES).map(([k,t]) => `<button class="chip ${rc.theme===k?'on':''}" data-t="${k}"><i class="sw" style="background:${t.bg[1]}"></i>${t.name}</button>`).join('')}</div>
     <label class="check"><input type="checkbox" id="rTi" ${rc.titles?'checked':''}> Mostra i titoli</label>
     <label class="check"><input type="checkbox" id="rSt" ${rc.stars?'checked':''}> Mostra le stelle</label>
+    <label class="check"><input type="checkbox" id="rRv" ${rc.reviews?'checked':''}> Mostra la recensione</label>
   `, ['Indietro', () => { closeSheet(); paintSel(); }]);
   let job = 0;
   const redo = async () => { try { localStorage.setItem('mylib_recap', JSON.stringify(rc)); } catch(e) {}
@@ -697,6 +732,7 @@ function recapStudio(list){
   $('#rTh').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; rc.theme = b.dataset.t; $('#rTh').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); redo(); };
   $('#rTi').onchange = e => { rc.titles = e.target.checked; redo(); };
   $('#rSt').onchange = e => { rc.stars = e.target.checked; redo(); };
+  $('#rRv').onchange = e => { rc.reviews = e.target.checked; redo(); if (rc.reviews && !list.some(i => i.review)) toast('Nessuno dei titoli scelti ha una recensione'); };
   redo();
 }
 $('#friend').onclick = e => { if (e.target.id === 'bBack') { ui.friend = null; render(); } };

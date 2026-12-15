@@ -134,6 +134,7 @@ nav .tab.on{color:var(--acc)}
 <script>
 {
 const SEED = [];
+const VAULT = null;
 
 const KEY = 'mylib_v2';
 const TYPES = {
@@ -259,19 +260,23 @@ const saveUi = () => { try { localStorage.setItem('mylib_ui', JSON.stringify({ty
 const items = () => (ui.friend ? ui.friend.items : db.items);
 
 /* ---------- copertine (ricerca dal telefono, nessuna chiave) ---------- */
-async function getJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error(r.status); return r.json(); }
+async function getJSON(url){ const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(url, {signal:c.signal}); if(!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } }
+let jp = 0;
+function jsonp(url){ return new Promise((res, rej) => { const cb = '__mylib' + (++jp), sc = document.createElement('script'); const done = () => { delete window[cb]; sc.remove(); clearTimeout(t); };
+  const t = setTimeout(() => { done(); rej(new Error('timeout')); }, 9000);
+  window[cb] = d => { done(); res(d); }; sc.onerror = () => { done(); rej(new Error('jsonp')); }; sc.src = url + '&callback=' + cb; document.head.appendChild(sc); }); }
+let netFail = 0;
 const SRC = {
   async book(q){
-    const out = [];
-    try {
-      const d = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books`);
-      for (const v of d.items||[]) { const i = v.volumeInfo; out.push({title:i.title, creator:(i.authors||[]).join(', '), year:(i.publishedDate||'').slice(0,4), cover:i.imageLinks ? i.imageLinks.thumbnail.replace('http:','https:').replace('&edge=curl','') + '&fife=w480' : ''}); }
-    } catch(e) {}
-    if (!out.some(r => r.cover)) try {
-      const d = await getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=title,author_name,first_publish_year,cover_i`);
-      for (const v of d.docs||[]) out.push({title:v.title, creator:(v.author_name||[]).join(', '), year:String(v.first_publish_year||''), cover:v.cover_i ? `https://covers.openlibrary.org/b/id/${v.cover_i}-L.jpg` : ''});
-    } catch(e) {}
-    return out;
+    const gb = getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books`)
+      .then(d => (d.items||[]).map(v => { const i = v.volumeInfo; return {title:i.title, creator:(i.authors||[]).join(', '), year:(i.publishedDate||'').slice(0,4), cover:i.imageLinks ? (i.imageLinks.thumbnail||i.imageLinks.smallThumbnail).replace('http:','https:').replace('&edge=curl','') : ''}; }))
+      .catch(() => { netFail++; return []; });
+    const ol = getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=title,author_name,first_publish_year,cover_i`)
+      .then(d => (d.docs||[]).map(v => ({title:v.title, creator:(v.author_name||[]).join(', '), year:String(v.first_publish_year||''), cover:v.cover_i ? `https://covers.openlibrary.org/b/id/${v.cover_i}-L.jpg` : ''})))
+      .catch(() => { netFail++; return []; });
+    const [a, b] = await Promise.all([gb, ol]);
+    const out = [...a.filter(r => r.cover), ...b.filter(r => r.cover), ...a.filter(r => !r.cover), ...b.filter(r => !r.cover)];
+    return out.length ? out : wiki(q, 'novel');
   },
   game(q){ return wiki(q, 'video game'); },
   async movie(q){ return [...await itunes(q,'movie','movie'), ...await wiki(q,'film')]; },
@@ -279,19 +284,19 @@ const SRC = {
 };
 async function itunes(q, media, entity){
   try {
-    const d = await getJSON(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=${media}&entity=${entity}&limit=6&country=it`);
+    const d = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=${media}&entity=${entity}&limit=6&country=it`);
     const seen = new Set();
     return (d.results||[]).map(r => ({title:(r.trackName||r.collectionName||'').replace(/,? (Stagione|Season) \d+.*$/i,''), creator:r.artistName||'', year:(r.releaseDate||'').slice(0,4), cover:(r.artworkUrl100||'').replace('100x100','600x600')}))
       .filter(r => { const k = norm(r.title); if (seen.has(k)) return false; seen.add(k); return true; });
-  } catch(e) { return []; }
+  } catch(e) { netFail++; return []; }
 }
 async function wiki(q, hint, exact){
   const base = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|description&piprop=thumbnail&pithumbsize=600&redirects=1';
   try {
     const d = await getJSON(exact ? `${base}&titles=${encodeURIComponent(exact)}` : `${base}&generator=search&gsrlimit=6&gsrsearch=${encodeURIComponent(q + ' ' + hint)}`);
     return Object.values(d.query?.pages||{}).filter(p => !p.missing).sort((a,b) => (a.index||0)-(b.index||0))
-      .map(p => ({title:p.title.replace(/ \((video game|film|TV series|\d{4} [^)]*)\)$/,''), creator:'', year:((p.description||'').match(/\b(19|20)\d\d\b/)||[''])[0], cover:p.thumbnail?.source||'', note:p.description||''}));
-  } catch(e) { return []; }
+      .map(p => ({title:p.title.replace(/ \((video game|film|TV series|novel|\d{4} [^)]*)\)$/,''), creator:'', year:((p.description||'').match(/\b(19|20)\d\d\b/)||[''])[0], cover:p.thumbnail?.source||'', note:p.description||''}));
+  } catch(e) { netFail++; return []; }
 }
 async function findCover(it){
   if (it.isbn) { const u = `https://covers.openlibrary.org/b/isbn/${it.isbn}-L.jpg?default=false`; if (await imgOk(u)) return u; }
@@ -307,8 +312,10 @@ async function fillCovers(){
   if (coverBusy || readOnly()) return; coverBusy = true;
   const todo = db.items.filter(i => i.cover === undefined);
   const next = async () => { const it = todo.shift(); if (!it) return; try { it.cover = await findCover(it); } catch(e) { it.cover = ''; } save(it); paintOne(it); return next(); };
+  netFail = 0; const n = todo.length;
   await Promise.all([next(), next(), next()]);
   coverBusy = false;
+  if (n && netFail >= n) toast('Non riesco a raggiungere i siti delle copertine');
 }
 
 /* ---------- vista ---------- */
@@ -342,7 +349,7 @@ function render(){
   $('#tabs').innerHTML = Object.entries(TYPES).map(([k,t]) => `<button class="tab ${ui.type===k?'on':''}" data-type="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg>${t.name}</button>`).join('');
   const list = view();
   $('#grid').innerHTML = list.map(itemHTML).join('');
-  $('#empty').innerHTML = list.length ? '' : `<div class="empty"><b>${ui.q ? 'Nessun risultato' : 'Ancora vuoto'}</b>${ui.q || ui.status!=='all' ? 'Prova a cambiare filtro.' : (readOnly() ? '' : `Tocca + per aggiungere il primo ${T.one}.`)}</div>`;
+  $('#empty').innerHTML = list.length ? '' : `<div class="empty"><b>${ui.q ? 'Nessun risultato' : 'Ancora vuoto'}</b>${ui.q || ui.status!=='all' ? 'Prova a cambiare filtro.' : (readOnly() ? '' : `Tocca + per aggiungere il primo ${T.one}.`)}${VAULT && !db.items.length && !readOnly() ? '<button class="btn pri" id="bVault" style="margin-top:20px">Carica la mia libreria</button>' : ''}</div>`;
   $('#friend').innerHTML = cloud() && me.role !== 'owner' ? `<div class="banner"><span>Libreria di <b>${esc(db.owner||'un amico')}</b></span></div>` : ui.friend ? `<div class="banner"><span>Libreria di <b>${esc(ui.friend.owner||'un amico')}</b> · sola lettura</span><button id="bBack">Torna alla mia</button></div>` : '';
   $('#bAdd').hidden = readOnly();
 }
@@ -415,9 +422,9 @@ function addFlow(){
   q.oninput = () => { clearTimeout(timer); timer = setTimeout(go, 450); };
   async function go(){
     const s = q.value.trim(), my = ++seq; if (s.length < 2) { $('#ares').innerHTML = ''; return; }
-    $('#ares').innerHTML = '<p class="hint">Cerco…</p>';
+    $('#ares').innerHTML = '<p class="hint">Cerco…</p>'; netFail = 0;
     results = (await SRC[ui.type](s)).slice(0, 10); if (my !== seq) return;
-    $('#ares').innerHTML = results.length ? results.map((r,i) => `<button class="res" data-i="${i}">${coverHTML({title:r.title, cover:r.cover})}<div><b>${esc(r.title)}</b><span>${esc([r.creator, r.year, r.note].filter(Boolean).join(' · '))}</span></div></button>`).join('') : '<p class="hint">Nessun risultato: inseriscilo a mano.</p>';
+    $('#ares').innerHTML = results.length ? results.map((r,i) => `<button class="res" data-i="${i}">${coverHTML({title:r.title, cover:r.cover})}<div><b>${esc(r.title)}</b><span>${esc([r.creator, r.year, r.note].filter(Boolean).join(' · '))}</span></div></button>`).join('') : `<p class="hint">${netFail ? 'Non riesco a raggiungere i siti di ricerca. Controlla la connessione.' : 'Nessun risultato: inseriscilo a mano.'}</p>`;
   }
   $('#ares').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const r = results[+b.dataset.i];
     const it = {id:uid(), type:ui.type, title:r.title, creator:ui.type==='game' ? '' : r.creator, cover:r.cover||undefined, status:'done', rating:null, when:thisMonth(), added:Date.now()};
@@ -530,6 +537,20 @@ $('#friend').onclick = e => { if (e.target.id === 'bBack') { ui.friend = null; r
 $('#bSearch').onclick = () => { const w = $('#sWrap'); w.classList.toggle('on'); if (w.classList.contains('on')) $('#q').focus(); else { $('#q').value = ''; ui.q = ''; render(); } };
 $('#q').oninput = e => { ui.q = e.target.value; render(); };
 $('#bMenu').onclick = menu;
+$('#empty').onclick = e => { if (e.target.id === 'bVault') vaultView(); };
+function vaultView(){
+  openSheet('La tua libreria', `<p class="hint">I tuoi titoli sono già dentro l'app, chiusi con una parola chiave: senza, chi apre il codice vede solo caratteri a caso.</p><div class="field"><input id="vk" type="password" autocomplete="off" placeholder="Parola chiave"></div><button class="btn pri" id="vGo">Apri</button>`);
+  $('#vGo').onclick = async () => {
+    try {
+      const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), enc = new TextEncoder();
+      const base = await crypto.subtle.importKey('raw', enc.encode($('#vk').value.trim()), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b(VAULT.s), iterations:VAULT.n, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+      const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(VAULT.iv)}, key, b(VAULT.c))));
+      if (d.owner && !db.owner) db.owner = d.owner;
+      closeSheet(); toast(merge(d.items));
+    } catch(e) { toast('Parola chiave sbagliata'); }
+  };
+}
 $('#bAdd').onclick = addFlow;
 boot();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloud()) { flush().then(pull); } });

@@ -666,7 +666,7 @@ async function drawRecap(list){
         const vfs = Math.round(40 * Math.max(sc, .75)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
         ctx.font = `400 ${vfs}px ${sans}`; const rl = wrap(ctx, clean(it.review), W - pad*2, 99);
         ctx.font = `800 ${tfs}px ${sans}`; const tl = rc.titles ? wrap(ctx, it.title, W - pad*2, 2) : [];
-        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 56 : 0) + rl.length*vlh;
+        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 90 : 0) + rl.length*vlh;
         const total = ch + 40 + textH;
         if (total <= availH || st === 12) {
           let yy = y + Math.max(0, (availH - total) / 2);
@@ -674,7 +674,7 @@ async function drawRecap(list){
           ctx.textAlign = 'center';
           ctx.fillStyle = T.ink; ctx.font = `800 ${tfs}px ${sans}`; tl.forEach(l => { ctx.fillText(l, W/2, yy); yy += tfs + 8; });
           ctx.textAlign = 'left';
-          if (rc.stars && it.rating != null) { const sw = it.rating === 0 ? 0 : sfs*.5*2.3*5; drawStars(it, it.rating === 0 ? pad : W/2 - sw/2, yy + 4, sfs); yy += sfs + 56; }
+          if (rc.stars && it.rating != null) { const sw = it.rating === 0 ? 0 : sfs*.5*2.3*5; drawStars(it, it.rating === 0 ? pad : W/2 - sw/2, yy + 4, sfs); yy += sfs + 90; }
           ctx.fillStyle = T.ink; ctx.font = `400 ${vfs}px ${sans}`;
           const maxL = Math.floor((y + availH - yy) / vlh);
           wrap(ctx, clean(it.review), W - pad*2, Math.max(1, maxL)).forEach((l, j) => ctx.fillText(l, pad, yy + j*vlh));

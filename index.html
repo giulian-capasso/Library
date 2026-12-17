@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Lora:ital,wght@1,400;1,500&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14110f;--card:#211c18;--line:#2f2924;--ink:#f3ece4;--mute:#a39686;--acc:#f0a14a;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom);--serif:"Instrument Serif",ui-serif,Georgia,serif}
 @media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f6f1ea;--card:#ece4d9;--line:#ddd2c4;--ink:#1d1814;--mute:#776a5c;--acc:#c46a12}}
@@ -612,7 +612,7 @@ const THEMES = {
   bosco:  {name:'Bosco',  bg:['#10221b','#1b3a2d'], ink:'#ecf5ee', mute:'#9fc0a9', acc:'#e9c46a', card:'#16302a'}
 };
 const FORMATS = {post:{name:'Post 4:5', h:1350}, square:{name:'Quadrato', h:1080}, story:{name:'Storia 9:16', h:1920}};
-let rc = {format:'post', theme:'scuro', titles:true, stars:true, reviews:false, title:''};
+let rc = {format:'post', theme:'scuro', titles:true, stars:true, reviews:false, title:'', sign:null};
 try { Object.assign(rc, JSON.parse(localStorage.getItem('mylib_recap')||'{}')); } catch(e) {}
 const imgCache = {};
 function loadImg(url){
@@ -629,7 +629,8 @@ function wrap(ctx, text, w, max){ const words = text.split(' '), out = []; let l
 async function drawRecap(list){
   const T = THEMES[rc.theme], W = 1080, H = FORMATS[rc.format].h, solo = list.length === 1 && rc.reviews && !!list[0].review, pad = solo ? 130 : 72;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
-  try { await document.fonts.load('80px "Instrument Serif"'); } catch(e) {}
+  try { await Promise.all(['80px "Instrument Serif"', 'italic 400 40px Lora', '600 50px Caveat'].map(f => document.fonts.load(f))); } catch(e) {}
+  const lora = 'Lora, Georgia, serif', hand = 'Caveat, "Snell Roundhand", cursive', sign = (rc.sign || '').trim();
   const serif = '"Instrument Serif", Georgia, serif', sans = '-apple-system, "SF Pro Text", system-ui, sans-serif';
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   let y = pad + (rc.format === 'story' ? 80 : 0);
@@ -664,20 +665,33 @@ async function drawRecap(list){
       const it = list[0];
       for (let st = 0; st <= 12; st++) { const sc = 1 - st * 0.05, cs = Math.max(1 - st * 0.035, .6);
         const vfs = Math.round(40 * Math.max(sc, .75)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
-        ctx.font = `400 ${vfs}px ${sans}`; const rl = wrap(ctx, clean(it.review), W - pad*2, 99);
+        ctx.font = `italic 400 ${vfs}px ${lora}`; const rl = wrap(ctx, clean(it.review), W - pad*2, 99);
         ctx.font = `800 ${tfs}px ${sans}`; const tl = rc.titles ? wrap(ctx, it.title, W - pad*2, 2) : [];
-        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 90 : 0) + rl.length*vlh;
+        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 90 : 0) + rl.length*vlh + (sign ? 90 : 0);
         const total = ch + 40 + textH;
         if (total <= availH || st === 12) {
           let yy = y + Math.max(0, (availH - total) / 2);
-          drawCover(it, imgs[0], (W - cw)/2, yy, cw, ch); yy += ch + 40;
+          const ph = it.photo ? await loadImg(it.photo) : null;
+          if (ph) {
+            const gap = 28, h2 = Math.min(ch, ((W - pad*2 + 60) - gap) / (1/1.5 + 0.8)), w1 = h2 / 1.5, w2 = h2 * 0.8, x0 = (W - (w1 + gap + w2)) / 2, y0 = yy + (ch - h2) / 2;
+            drawCover(it, imgs[0], x0, y0, w1, h2);
+            ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; rr(ctx, x0 + w1 + gap, y0, w2, h2, 12); ctx.fillStyle = T.card; ctx.fill(); ctx.restore();
+            ctx.save(); rr(ctx, x0 + w1 + gap, y0, w2, h2, 12); ctx.clip(); const sc2 = Math.max(w2/ph.naturalWidth, h2/ph.naturalHeight), iw = ph.naturalWidth*sc2, ih = ph.naturalHeight*sc2;
+            ctx.drawImage(ph, x0 + w1 + gap + (w2-iw)/2, y0 + (h2-ih)/2, iw, ih); ctx.restore();
+          } else drawCover(it, imgs[0], (W - cw)/2, yy, cw, ch);
+          yy += ch + 40;
           ctx.textAlign = 'center';
           ctx.fillStyle = T.ink; ctx.font = `800 ${tfs}px ${sans}`; tl.forEach(l => { ctx.fillText(l, W/2, yy); yy += tfs + 8; });
           ctx.textAlign = 'left';
           if (rc.stars && it.rating != null) { const sw = it.rating === 0 ? 0 : sfs*.5*2.3*5; drawStars(it, it.rating === 0 ? pad : W/2 - sw/2, yy + 4, sfs); yy += sfs + 90; }
-          ctx.fillStyle = T.ink; ctx.font = `400 ${vfs}px ${sans}`;
-          const maxL = Math.floor((y + availH - yy) / vlh);
-          wrap(ctx, clean(it.review), W - pad*2, Math.max(1, maxL)).forEach((l, j) => ctx.fillText(l, pad, yy + j*vlh));
+          const sty = 'c';
+          if (sty === 'c') { const bh = (y + availH) - yy + 10; ctx.save(); rr(ctx, pad - 36, yy - 44, W - pad*2 + 72, Math.min(bh, rl.length*vlh + (sign ? 110 : 40) + 50), 28); ctx.fillStyle = T.acc; ctx.globalAlpha = .12; ctx.fill(); ctx.restore(); }
+          if (sty === 'b') { ctx.fillStyle = T.acc; ctx.font = `700 ${Math.round(vfs*.7)}px ${sans}`; ctx.fillText('La mia recensione', pad, yy - vfs*1.3); }
+          else { ctx.fillStyle = T.acc; ctx.globalAlpha = sty === 'c' ? .6 : .35; ctx.font = `500 ${Math.round(vfs*4)}px ${lora}`; ctx.fillText('\u201C', pad - vfs*(sty === 'c' ? .3 : .9), yy - vfs*(sty === 'c' ? 2.1 : 1.6)); ctx.globalAlpha = 1; }
+          ctx.fillStyle = T.ink; ctx.font = sty === 'b' ? `400 ${vfs}px ${sans}` : `italic 400 ${vfs}px ${lora}`;
+          const maxL = Math.floor((y + availH - yy - (sign ? 90 : 0)) / vlh);
+          const rws = wrap(ctx, clean(it.review), W - pad*2, Math.max(1, maxL)); rws.forEach((l, j) => ctx.fillText(l, pad, yy + j*vlh));
+          if (sign) { ctx.fillStyle = T.acc; ctx.font = sty === 'b' ? `600 ${vfs}px ${sans}` : `600 ${Math.round(vfs*1.35)}px ${hand}`; ctx.textAlign = 'right'; ctx.fillText('\u2014 ' + sign, W - pad, yy + rws.length*vlh + 24); }
           ctx.textAlign = 'left';
           break;
         }
@@ -688,7 +702,7 @@ async function drawRecap(list){
         const g2 = 32, coverH = Math.min(420, (availH - g2*(n-1)) / n) * Math.max(sc, .75), coverW = coverH / 1.5, tx = pad + coverW + 36, tw = W - pad - tx;
         const tfs = Math.round(Math.max(28, Math.min(44, coverH / 7))), sfs = Math.round(tfs * .8), vfs = Math.round(Math.max(26, 34 * sc)), vlh = vfs + 10;
         const rows = list.map(it => { ctx.font = `800 ${tfs+2}px ${sans}`; const tl = rc.titles ? wrap(ctx, it.title, tw, 2) : [];
-          ctx.font = `400 ${vfs}px ${sans}`; const rl = wrap(ctx, clean(it.review), tw, 99);
+          ctx.font = `italic 400 ${vfs}px ${lora}`; const rl = wrap(ctx, clean(it.review), tw, 99);
           const textH = 4 + tl.length*(tfs+8) + (tl.length ? 4 : 0) + (rc.stars && it.rating != null ? sfs + 16 : 0) + rl.length*vlh;
           return {tl, rl, h: Math.max(coverH, textH)}; });
         const total = rows.reduce((a, r) => a + r.h, 0) + g2*(n-1);
@@ -703,7 +717,7 @@ async function drawRecap(list){
           ctx.fillStyle = T.ink; ctx.font = `800 ${tfs+2}px ${sans}`; r.tl.forEach(l => { ctx.fillText(l, tx, my); my += tfs + 8; }); if (r.tl.length) my += 4;
           if (rc.stars && it.rating != null) { drawStars(it, tx, my, sfs); my += sfs + 16; }
           const rowH = Math.min(r.h, Math.max(coverH, budget)), maxL = Math.max(1, Math.floor((yy + rowH - my) / vlh));
-          ctx.fillStyle = T.ink; ctx.globalAlpha = .82; ctx.font = `400 ${vfs}px ${sans}`;
+          ctx.fillStyle = T.ink; ctx.globalAlpha = .85; ctx.font = `italic 400 ${vfs}px ${lora}`;
           wrap(ctx, clean(it.review), tw, maxL).forEach((l, j) => ctx.fillText(l, tx, my + j*vlh)); ctx.globalAlpha = 1;
           yy += rowH + g2; });
       }
@@ -738,6 +752,7 @@ async function drawRecap(list){
 let recapFile = null;
 function recapStudio(list){
   const T = TYPES[ui.type], yr = new Date().getFullYear();
+  if (rc.sign == null) rc.sign = db.owner || '';
   if (!rc.title || rc.auto) { rc.title = `${T.name} · ${yr}`; rc.auto = true; }
   openSheet('Immagine', `
     <img class="rprev" id="rimg" alt="Anteprima dell'immagine">
@@ -749,6 +764,8 @@ function recapStudio(list){
     <label class="check"><input type="checkbox" id="rTi" ${rc.titles?'checked':''}> Mostra i titoli</label>
     <label class="check"><input type="checkbox" id="rSt" ${rc.stars?'checked':''}> Mostra le stelle</label>
     <label class="check"><input type="checkbox" id="rRv" ${rc.reviews?'checked':''}> Mostra la recensione</label>
+    ${list.length === 1 ? `<div class="opts"><button class="chip" id="rPh">${list[0].photo ? 'Cambia foto' : 'Aggiungi una tua foto'}</button>${list[0].photo ? '<button class="chip" id="rPhX">Togli foto</button>' : ''}</div><input type="file" id="rPf" accept="image/*" hidden>` : ''}
+    <div class="field"><label>Firma sotto la recensione (vuoto = nessuna)</label><input id="rSg" value="${esc(rc.sign ?? db.owner ?? '')}" placeholder="Il tuo nome"></div>
   `, ['Indietro', () => { closeSheet(); paintSel(); }]);
   let job = 0;
   const redo = async () => { try { localStorage.setItem('mylib_recap', JSON.stringify(rc)); } catch(e) {}
@@ -767,6 +784,17 @@ function recapStudio(list){
   $('#rTh').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; rc.theme = b.dataset.t; $('#rTh').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); redo(); };
   $('#rTi').onchange = e => { rc.titles = e.target.checked; redo(); };
   $('#rSt').onchange = e => { rc.stars = e.target.checked; redo(); };
+  if ($('#rPh')) {
+    const it = list[0];
+    $('#rPh').onclick = () => $('#rPf').click();
+    $('#rPf').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+      const url = URL.createObjectURL(f), im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }); if (!im) return toast('Foto non leggibile');
+      const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth*k); cv.height = Math.round(im.naturalHeight*k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      it.photo = cv.toDataURL('image/jpeg', .82); save(it); recapStudio(list); };
+    if ($('#rPhX')) $('#rPhX').onclick = () => { delete it.photo; save(it); recapStudio(list); };
+  }
+  let ts; $('#rSg').oninput = e => { rc.sign = e.target.value; clearTimeout(ts); ts = setTimeout(redo, 400); };
   $('#rRv').onchange = e => { rc.reviews = e.target.checked; redo(); if (rc.reviews && !list.some(i => i.review)) toast('Nessuno dei titoli scelti ha una recensione'); };
   redo();
 }

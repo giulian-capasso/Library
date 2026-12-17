@@ -627,7 +627,7 @@ function starPath(ctx, cx, cy, R){ ctx.beginPath(); for (let k = 0; k < 10; k++)
 function fitLine(ctx, text, w){ if (ctx.measureText(text).width <= w) return text; let t = text; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0,-1); return t.trim() + '…'; }
 function wrap(ctx, text, w, max){ const words = text.split(' '), out = []; let line = ''; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { out.push(line); line = wd; } else line = t; } if (line) out.push(line); if (out.length > max) { out.length = max; out[max-1] = fitLine(ctx, out[max-1] + '…', w); } return out; }
 async function drawRecap(list){
-  const T = THEMES[rc.theme], W = 1080, H = FORMATS[rc.format].h, pad = 72;
+  const T = THEMES[rc.theme], W = 1080, H = FORMATS[rc.format].h, solo = list.length === 1 && rc.reviews && !!list[0].review, pad = solo ? 130 : 72;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
   try { await document.fonts.load('80px "Instrument Serif"'); } catch(e) {}
   const serif = '"Instrument Serif", Georgia, serif', sans = '-apple-system, "SF Pro Text", system-ui, sans-serif';
@@ -662,19 +662,19 @@ async function drawRecap(list){
     const clean = t => (t || '').replace(/\s+/g, ' ').trim();
     if (n === 1) {
       const it = list[0];
-      for (let st = 0; st <= 9; st++) { const sc = 1 - st * 0.05;
-        const vfs = Math.round(40 * Math.max(sc, .8)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
+      for (let st = 0; st <= 12; st++) { const sc = 1 - st * 0.05, cs = Math.max(1 - st * 0.035, .6);
+        const vfs = Math.round(40 * Math.max(sc, .75)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
         ctx.font = `400 ${vfs}px ${sans}`; const rl = wrap(ctx, clean(it.review), W - pad*2, 99);
         ctx.font = `800 ${tfs}px ${sans}`; const tl = rc.titles ? wrap(ctx, it.title, W - pad*2, 2) : [];
-        const ch = Math.round(660 * sc), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 24 : 0) + rl.length*vlh;
+        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 56 : 0) + rl.length*vlh;
         const total = ch + 40 + textH;
-        if (total <= availH || st === 9) {
+        if (total <= availH || st === 12) {
           let yy = y + Math.max(0, (availH - total) / 2);
           drawCover(it, imgs[0], (W - cw)/2, yy, cw, ch); yy += ch + 40;
           ctx.textAlign = 'center';
           ctx.fillStyle = T.ink; ctx.font = `800 ${tfs}px ${sans}`; tl.forEach(l => { ctx.fillText(l, W/2, yy); yy += tfs + 8; });
           ctx.textAlign = 'left';
-          if (rc.stars && it.rating != null) { const sw = it.rating === 0 ? 0 : sfs*.5*2.3*5; drawStars(it, it.rating === 0 ? pad : W/2 - sw/2, yy + 4, sfs); yy += sfs + 24; }
+          if (rc.stars && it.rating != null) { const sw = it.rating === 0 ? 0 : sfs*.5*2.3*5; drawStars(it, it.rating === 0 ? pad : W/2 - sw/2, yy + 4, sfs); yy += sfs + 56; }
           ctx.fillStyle = T.ink; ctx.font = `400 ${vfs}px ${sans}`;
           const maxL = Math.floor((y + availH - yy) / vlh);
           wrap(ctx, clean(it.review), W - pad*2, Math.max(1, maxL)).forEach((l, j) => ctx.fillText(l, pad, yy + j*vlh));

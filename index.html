@@ -673,8 +673,8 @@ async function drawRecap(list){
           let yy = y + Math.max(0, (availH - total) / 2);
           const ph = it.photo ? await loadImg(it.photo) : null;
           if (ph) {
-            const gap = 28, h2 = Math.min(ch, ((W - pad*2 + 60) - gap) / (1/1.5 + 0.8)), w1 = h2 / 1.5, w2 = h2 * 0.8, x0 = (W - (w1 + gap + w2)) / 2, y0 = yy + (ch - h2) / 2;
-            drawCover(it, imgs[0], x0, y0, w1, h2);
+            const gap = 28, w1 = cw, h1 = ch, h2 = Math.round(ch * 0.48), w2 = Math.round(h2 * 0.8), x0 = (W - (w1 + gap + w2)) / 2, y0 = yy + h1 - h2;
+            drawCover(it, imgs[0], x0, yy, w1, h1);
             ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; rr(ctx, x0 + w1 + gap, y0, w2, h2, 12); ctx.fillStyle = T.card; ctx.fill(); ctx.restore();
             ctx.save(); rr(ctx, x0 + w1 + gap, y0, w2, h2, 12); ctx.clip(); const sc2 = Math.max(w2/ph.naturalWidth, h2/ph.naturalHeight), iw = ph.naturalWidth*sc2, ih = ph.naturalHeight*sc2;
             ctx.drawImage(ph, x0 + w1 + gap + (w2-iw)/2, y0 + (h2-ih)/2, iw, ih); ctx.restore();

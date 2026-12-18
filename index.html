@@ -664,11 +664,11 @@ async function drawRecap(list){
     if (n === 1) {
       const it = list[0], ph = it.photo ? await loadImg(it.photo) : null;
       for (let st = 0; st <= 12; st++) { const sc = 1 - st * 0.05, cs = Math.max(1 - st * 0.035, .6);
-        const vfs = Math.round(40 * Math.max(sc, .75)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
+        const vfs = Math.round(43 * Math.max(sc, .75)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
         const fullW = W - pad*2, P = ph ? Math.round(fullW * .34) : 0, PH = Math.round(P * 1.25), tw0 = ph ? fullW - P - 32 : fullW;
         ctx.font = `italic 400 ${vfs}px ${lora}`; const rl = wrap(ctx, clean(it.review), tw0, 99);
         ctx.font = `800 ${tfs}px ${sans}`; const tl = rc.titles ? wrap(ctx, it.title, W - pad*2, 2) : [];
-        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 90 : 0) + Math.max(rl.length*vlh + (sign ? 90 : 0), ph ? PH + 40 + Math.round(vfs * .8) : 0);
+        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 90 : 0) + Math.max(rl.length*vlh + (sign ? 90 : 0), ph ? PH + 40 : 0);
         const total = ch + 40 + textH;
         if (total <= availH || st === 12) {
           let yy = y + Math.max(0, (availH - total) / 2);
@@ -679,16 +679,17 @@ async function drawRecap(list){
           ctx.textAlign = 'left';
           if (rc.stars && it.rating != null) { const sw = it.rating === 0 ? 0 : sfs*.5*2.3*5; drawStars(it, it.rating === 0 ? pad : W/2 - sw/2, yy + 4, sfs); yy += sfs + 90; }
           const sty = 'c';
-          if (ph) yy += Math.max(0, Math.round(vfs * .8) - 8);
           ctx.font = `italic 400 ${vfs}px ${lora}`;
           const rws = wrap(ctx, clean(it.review), tw0, Math.max(1, Math.floor((y + availH - yy - (sign ? 90 : 0)) / vlh)));
-          const tx0 = ph ? pad + P + 32 : pad, phTop = yy - Math.round(vfs * .8), phBot = phTop + PH, lastB = yy + (rws.length - 1) * vlh;
-          const signY = sign ? Math.max(lastB + vlh + 24, ph ? phBot - 4 : 0) : 0;
-          const bottom = Math.max(sign ? signY + 16 : lastB + Math.round(vfs * .4), ph ? phBot : 0) + 40;
-          const bTop = ph ? Math.min(yy - 44, phTop - 36) : yy - 44; ctx.save(); rr(ctx, pad - 36, bTop, W - pad*2 + 72, Math.min(y + availH + 10, bottom) - bTop, 28); ctx.fillStyle = T.acc; ctx.globalAlpha = .12; ctx.fill(); ctx.restore();
-          ctx.fillStyle = T.acc; ctx.globalAlpha = .6; ctx.font = `500 ${Math.round(vfs*4)}px ${lora}`; ctx.fillText('\u201C', pad - vfs*.3, bTop + 44 - vfs*2.1); ctx.globalAlpha = 1;
+          const bTop = yy - 44, tx0 = ph ? pad + P + 32 : pad, lastB = yy + (rws.length - 1) * vlh;
+          const minBot = ph ? bTop + PH + 72 : 0, phTop0 = bTop + 36;
+          let signY = sign ? lastB + vlh + 24 : 0; if (sign && ph) signY = Math.max(signY, minBot - 56);
+          const bottom = Math.min(y + availH + 10, Math.max(sign ? signY + 56 : lastB + Math.round(vfs * .4) + 40, minBot));
+          const phTop = bTop + Math.round((bottom - bTop - PH) / 2);
+          ctx.save(); rr(ctx, pad - 36, bTop, W - pad*2 + 72, bottom - bTop, 28); ctx.fillStyle = T.acc; ctx.globalAlpha = .12; ctx.fill(); ctx.restore();
           if (ph) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; rr(ctx, pad, phTop, P, PH, 14); ctx.fillStyle = T.card; ctx.fill(); ctx.restore();
             ctx.save(); rr(ctx, pad, phTop, P, PH, 14); ctx.clip(); const k2 = Math.max(P/ph.naturalWidth, PH/ph.naturalHeight); ctx.drawImage(ph, pad + (P - ph.naturalWidth*k2)/2, phTop + (PH - ph.naturalHeight*k2)/2, ph.naturalWidth*k2, ph.naturalHeight*k2); ctx.restore(); }
+          ctx.fillStyle = T.acc; ctx.globalAlpha = ph ? .9 : .6; ctx.font = `500 ${Math.round(vfs*4)}px ${lora}`; ctx.fillText('\u201C', pad - vfs*.3, bTop + 44 - vfs*2.1); ctx.globalAlpha = 1;
           ctx.fillStyle = T.ink; ctx.font = `italic 400 ${vfs}px ${lora}`; rws.forEach((l, j) => ctx.fillText(l, tx0, yy + j*vlh));
           if (sign) { ctx.fillStyle = T.acc; ctx.font = `600 ${Math.round(vfs*1.35)}px ${hand}`; ctx.textAlign = 'right'; ctx.fillText('\u2014 ' + sign, W - pad, signY); }
           ctx.textAlign = 'left';

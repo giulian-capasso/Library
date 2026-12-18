@@ -668,7 +668,7 @@ async function drawRecap(list){
         const fullW = W - pad*2, P = ph ? Math.round(fullW * .34) : 0, PH = Math.round(P * 1.25), tw0 = ph ? fullW - P - 32 : fullW;
         ctx.font = `italic 400 ${vfs}px ${lora}`; const rl = wrap(ctx, clean(it.review), tw0, 99);
         ctx.font = `800 ${tfs}px ${sans}`; const tl = rc.titles ? wrap(ctx, it.title, W - pad*2, 2) : [];
-        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 90 : 0) + Math.max(rl.length*vlh + (sign ? 90 : 0) + (ph ? 0 : Math.round(vfs*1.6) - 4), ph ? PH + 40 : 0);
+        const ch = Math.round(740 * cs), cw = ch / 1.5, textH = tl.length*(tfs+8) + (rc.stars && it.rating != null ? sfs + 90 : 0) + Math.max(rl.length*vlh + (sign ? 130 : 0) + (ph ? 0 : Math.round(vfs*1.92) + 4), ph ? PH + 40 : 0);
         const total = ch + 40 + textH;
         if (total <= availH || st === 12) {
           let yy = y + Math.max(0, (availH - total) / 2);
@@ -679,10 +679,7 @@ async function drawRecap(list){
           ctx.textAlign = 'left';
           if (rc.stars && it.rating != null) { const sw = it.rating === 0 ? 0 : sfs*.5*2.3*5; drawStars(it, it.rating === 0 ? pad : W/2 - sw/2, yy + 4, sfs); yy += sfs + 90; }
           const sty = 'c';
-          ctx.font = `500 ${Math.round(vfs*4)}px ${lora}`; const qm = ctx.measureText('\u201C'), qa = qm.actualBoundingBoxAscent || vfs*1.9, qh = (qm.actualBoundingBoxAscent + qm.actualBoundingBoxDescent) || vfs*1.1;
-          ctx.font = `italic 400 ${vfs}px ${lora}`; const capA = ctx.measureText('C').actualBoundingBoxAscent || vfs*.72;
-          ctx.font = `600 ${Math.round(vfs*1.35)}px ${hand}`; const sgD = sign ? Math.max(0, ctx.measureText('\u2014 ' + sign).actualBoundingBoxDescent || 0) : 0;
-          const M = 36, topPad = Math.round(M + qh + 30 + capA);
+          const M = 36, qh = Math.round(vfs * 1.2), qw = Math.round(qh * 1.15), capA = Math.round(vfs * .72), sgD = Math.round(vfs * .9), topPad = M + qh + 12 + capA;
           if (!ph) yy += topPad - 44;
           ctx.font = `italic 400 ${vfs}px ${lora}`;
           const rws = wrap(ctx, clean(it.review), tw0, Math.max(1, Math.floor((y + availH - yy - (sign ? 90 : 0)) / vlh)));
@@ -694,7 +691,10 @@ async function drawRecap(list){
           ctx.save(); rr(ctx, pad - 36, bTop, W - pad*2 + 72, bottom - bTop, 28); ctx.fillStyle = T.acc; ctx.globalAlpha = .12; ctx.fill(); ctx.restore();
           if (ph) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; rr(ctx, pad, phTop, P, PH, 14); ctx.fillStyle = T.card; ctx.fill(); ctx.restore();
             ctx.save(); rr(ctx, pad, phTop, P, PH, 14); ctx.clip(); const k2 = Math.max(P/ph.naturalWidth, PH/ph.naturalHeight); ctx.drawImage(ph, pad + (P - ph.naturalWidth*k2)/2, phTop + (PH - ph.naturalHeight*k2)/2, ph.naturalWidth*k2, ph.naturalHeight*k2); ctx.restore(); }
-          ctx.fillStyle = T.acc; ctx.globalAlpha = ph ? .9 : .6; ctx.font = `500 ${Math.round(vfs*4)}px ${lora}`; ctx.fillText('\u201C', pad - vfs*.3, ph ? bTop + 44 - vfs*2.1 : bTop + M + qa); ctx.globalAlpha = 1;
+          { ctx.save(); ctx.fillStyle = T.acc; ctx.globalAlpha = ph ? .9 : .6; const qT = ph ? bTop - Math.round(qh * .55) : bTop + M, qx = pad, r = qh * .3;
+            for (const ox of [0, qw * .55]) { const cx = qx + ox + r, cy = qT + qh - r; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+              ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.quadraticCurveTo(cx - r, qT + qh*.1, cx + r*1.05, qT); ctx.lineTo(cx + r*1.15, qT + qh*.13); ctx.quadraticCurveTo(cx - r*.15, qT + qh*.3, cx + r*.2, cy - r*.6); ctx.closePath(); ctx.fill(); }
+            ctx.restore(); }
           ctx.fillStyle = T.ink; ctx.font = `italic 400 ${vfs}px ${lora}`; rws.forEach((l, j) => ctx.fillText(l, tx0, yy + j*vlh));
           if (sign) { ctx.fillStyle = T.acc; ctx.font = `600 ${Math.round(vfs*1.35)}px ${hand}`; ctx.textAlign = 'right'; ctx.fillText('\u2014 ' + sign, W - pad, signY); }
           ctx.textAlign = 'left';

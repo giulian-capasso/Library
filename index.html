@@ -663,8 +663,8 @@ async function drawRecap(list){
     const clean = t => (t || '').replace(/\s+/g, ' ').trim();
     if (n === 1) {
       const it = list[0], ph = it.photo ? await loadImg(it.photo) : null;
-      for (let st = 0; st <= 12; st++) { const sc = 1 - st * 0.05, cs = Math.max(1 - st * 0.035, .6);
-        const vfs = Math.round(43 * Math.max(sc, .75)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
+      for (let st = 0; st <= 12; st++) { const sc = 1 - st * 0.05, cs = Math.max(1 - st * 0.05, .6);
+        const vfs = Math.round(46 * Math.max(1 - Math.max(0, st - 5) * 0.03, .8)), vlh = Math.round(vfs * 1.4), tfs = Math.round(54 * Math.max(sc, .7)), sfs = 44;
         const fullW = W - pad*2, P = ph ? Math.round(fullW * .34) : 0, PH = Math.round(P * 1.25), tw0 = ph ? fullW - P - 32 : fullW;
         ctx.font = `italic 400 ${vfs}px ${lora}`; const rl = wrap(ctx, clean(it.review), tw0, 99);
         ctx.font = `800 ${tfs}px ${sans}`; const tl = rc.titles ? wrap(ctx, it.title, W - pad*2, 2) : [];

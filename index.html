@@ -635,7 +635,7 @@ async function drawRecap(list){
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   let y = pad + (rc.format === 'story' ? 80 : 0);
   ctx.fillStyle = T.ink; ctx.font = `800 ${rc.format === 'square' ? 64 : 74}px ${sans}`; ctx.textBaseline = 'top';
-  const tl = wrap(ctx, rc.title || 'La mia libreria', W - pad*2, 2); for (const l of tl) { ctx.fillText(l, pad, y); y += rc.format === 'square' ? 74 : 86; }
+  const tl = wrap(ctx, rc.title || 'La mia libreria', W - pad*2, 2); ctx.textAlign = 'center'; for (const l of tl) { ctx.fillText(l, W/2, y); y += rc.format === 'square' ? 74 : 86; } ctx.textAlign = 'left';
   y += 36;
   const foot = 0, availW = W - pad*2, availH = H - y - pad - foot + 20, n = list.length;
   let cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5; if (rc.format === 'story' && n > 4 && n <= 12) cols = 3;

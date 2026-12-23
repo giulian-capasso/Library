@@ -17,6 +17,9 @@
 <style>
 :root{--bg:#F6F3EF;--card:#EAE5DE;--ink:#483F37;--mute:#6C6258;--acc:#CFC0AE;--hi:#E9C39C;--hi2:#CE9A6E;--star:#8E7A67;--sv:#DDA270;--av:#CBD0C6;--k:#3F362E;--dim:1;color-scheme:light;--h:'Familjen Grotesk',system-ui,sans-serif}
 :root[data-theme=dark]{--bg:#2B2622;--card:#39332E;--ink:#E4DCD2;--mute:#B4A99C;--acc:#B3A18D;--hi:#D9B08A;--hi2:#D9B08A;--star:#C7B39C;--sv:#DDAE82;--dim:.92;color-scheme:dark}
+:root[data-c=azzurro]{--bg:#F7F8FA;--card:#E5EAF0;--ink:#27313F;--mute:#556172;--acc:#9FB0C6;--hi:#F9C594;--hi2:#EDA25C;--star:#5C718D;--sv:#F3B47A;--av:#C2D5D3;--k:#27313F}
+:root[data-c=azzurro][data-theme=dark]{--bg:#1C222A;--card:#29313C;--ink:#E8ECF1;--mute:#A8B3C1;--hi:#F0B580;--hi2:#F0B580;--star:#B4C2D4;--sv:#F0B580}
+.dot2{display:inline-flex;vertical-align:-4px;margin-right:8px}.dot2 i{width:18px;height:18px;border-radius:9px;margin-right:-6px;box-shadow:0 0 0 2px var(--bg)}.dot2 i:last-child{margin:0}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Figtree',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -150,7 +153,7 @@ const KEY='pila_prova_v1';
 const IC={book:'<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/>',game:'<rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 11v3M5.500 12.500h3M16 12.500h.01M18 11.500h.01"/>',movie:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 12h18"/>',series:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 3l4 5 4-5"/>',board:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/>',friends:'<circle cx="9" cy="9" r="3.500"/><path d="M3 20a6 6 0 0 1 12 0M16 6a3.500 3.500 0 0 1 0 6.500M18 15a6 6 0 0 1 3 5"/>',plus:'<path d="M12 5v14M5 12h14"/>',share:'<path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/>',back:'<path d="M15 5l-7 7 7 7"/>',go:'<path d="M9 5l7 7-7 7"/>',menu:'<path d="M6 9l6 6 6-6"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/>',down:'<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>'};
 const TY={book:{n:'Libri',l:'Libri',one:'un libro',pl:'Letti',st:['Letto','In corso','Da leggere'],who:'Autore'},game:{n:'Giochi',l:'Videogiochi',one:'un videogioco',pl:'Finiti',st:['Finito','In corso','Da giocare'],who:'Piattaforma'},movie:{n:'Film',l:'Film',one:'un film',pl:'Visti',st:['Visto','A metà','Da vedere'],who:'Regia'},series:{n:'Serie',l:'Serie TV',one:'una serie',pl:'Viste',st:['Vista','In corso','Da vedere'],who:'Creatore'},board:{n:'Tavolo',l:'Giochi da tavolo',one:'un gioco da tavolo',pl:'Giocati',st:['Giocato','In corso','Da giocare'],who:'Autore'}};
 const STS=['done','doing','todo','wish'];
-const COV=['#BCC3C6','#E6C8AA','#DAD4CB','#EBE0CA','#C8CFC5'];
+const COVS={caldo:['#BCC3C6','#E6C8AA','#DAD4CB','#EBE0CA','#C8CFC5'],azzurro:['#9FB0C6','#F9C594','#D3DBE5','#F1E2BC','#C2D5D3']};let COV=COVS.caldo;
 const SH=['<circle cx="70" cy="34" r="30"/>','<path d="M0 62L50 6l50 56z"/>','<path d="M0 40q25-26 50 0t50 0v30H0z"/>','<rect x="34" y="0" width="32" height="66"/>','<path d="M100 0v70A70 70 0 0 1 30 0z"/>'];
 const STAR='M8 1l2.1 4.6 5 .6-3.7 3.4 1 4.9L8 12l-4.4 2.5 1-4.9L.9 6.2l5-.6z';
 const LOGO='<svg width="38" height="38" viewBox="4 1 56 62" role="img" aria-label="Pila: un film, un gioco e un libro" fill="none" style="display:block"><path d="M54.65 45.5H13.67C6.109999999999999 45.5 6.109999999999999 59.0 13.67 59.0H54.65a1.35 1.35 0 0 0 0 -2.7H16.369999999999997C14.209999999999997 54.275 14.209999999999997 50.225 16.369999999999997 48.2H54.65a1.35 1.35 0 0 0 0 -2.7Z" fill="var(--ink)"/><path d="M17.869999999999997 52.25H50.6" stroke="var(--ink)" stroke-width="1.76" stroke-linecap="round"/><rect x="13" y="27.5" width="38" height="14.5" rx="7.2" fill="var(--star)"/><path d="M17.2 34.75h8.6M21.5 30.45v8.6" stroke="var(--card)" stroke-width="3.02" stroke-linecap="round"/><circle cx="39.9" cy="36.65" r="2" fill="var(--card)"/><circle cx="45.1" cy="32.85" r="2" fill="var(--card)"/><g transform="rotate(-9 28 16)"><rect x="11" y="10" width="34" height="12" rx="3" fill="var(--hi2)"/><path d="M20.00 9.7h4.2l-5 12.6h-4.2Z" fill="var(--card)"/><path d="M29.33 9.7h4.2l-5 12.6h-4.2Z" fill="var(--card)"/><path d="M38.67 9.7h4.2l-5 12.6h-4.2Z" fill="var(--card)"/></g></svg>';
@@ -165,7 +168,7 @@ const fw=w=>{if(!w)return'';const[y,m]=w.split('-');return m?new Date(+y,+m-1,15
 const url_=u=>/^(https:\/\/|data:image\/)/.test(u||'')?u:'';
 
 /* ---------- dati ---------- */
-let db={v:1,items:[],set:{a:'auto',cats:Object.keys(TY),vt:'amici',vr:'amici',name:''}};
+let db={v:1,items:[],set:{a:'auto',c:'caldo',cats:Object.keys(TY),vt:'amici',vr:'amici',name:''}};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.items))db={...d,set:{...db.set,...d.set}}}catch(e){}
 const S=db.set;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Non riesco a salvare: spazio pieno o navigazione privata')}}
@@ -276,13 +279,13 @@ function copertina(i){let l=[],n=0,t;
 function imposta(){open_=null;const n=db.items.length;
   show(`${bar('Impostazioni')}
   ${lab('Il tuo nome',`<input type="text" id="nm" value="${esc(S.name)}" placeholder="Come ti vedranno gli amici" aria-label="Il tuo nome">`)}
-  <div class="box">${lab('Aspetto',ops('a',S.a,[['chiara','Chiara'],['scura','Scura'],['auto','Automatica']]),'Automatica segue il telefono o il computer')}</div>
+  <div class="box">${lab('Aspetto',ops('a',S.a,[['chiara','Chiara'],['scura','Scura'],['auto','Automatica']]),'Automatica segue il telefono o il computer')}${lab('Colori',ops('col',S.c,[['caldo','<span class="dot2"><i style="background:#CFC0AE"></i><i style="background:#E9C39C"></i></span>Marrone'],['azzurro','<span class="dot2"><i style="background:#9FB0C6"></i><i style="background:#F9C594"></i></span>Grigio azzurro']]))}</div>
   <div class="box">${lab('Categorie',`<div class="g" style="grid-template-columns:1fr 1fr">${Object.entries(TY).map(([k,t])=>`<button class="op ${S.cats.includes(k)?'on':''}" aria-pressed="${S.cats.includes(k)}" data-cat="${k}">${t.l}</button>`).join('')}</div>`,'Se ne spegni una, i titoli non si cancellano')}</div>
   <div class="box">${lab('Chi vede i nuovi titoli?',ops('dt',S.vt,[['amici','Amici'],['io','Solo io']]))}${lab('Chi vede le nuove recensioni?',ops('dr',S.vr,[['amici','Amici'],['io','Solo io']]),'In questa prova non vede niente nessuno: non c\'è ancora il server')}</div>
   <div class="box ls"><details id="av"><summary class="li" style="color:inherit"><span>Avanzate</span>${ic('menu')}</summary><button class="li" data-exp><span>Scarica backup<br><small class="note" style="font-weight:400">Una copia di tutti i tuoi titoli</small></span>${ic('down')}</button><button class="li" data-imp><span>Carica backup<br><small class="note" style="font-weight:400">Da Pila o da MyLib, in formato .json</small></span>${ic('go')}</button><button class="li" data-wipe><span>Svuota questa prova</span></button></details></div>
   <p class="note">${n} titoli salvati solo su questo dispositivo. MyLib non viene toccata.</p>`);
   $('#nm').oninput=e=>{S.name=e.target.value;save();menu()}}
-function tema(){const d=S.a==='scura'||(S.a==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);const R=document.documentElement;R.dataset.theme=d?'dark':'light';$('meta[name=theme-color]').content=getComputedStyle(R).getPropertyValue('--bg').trim()}
+function tema(){const d=S.a==='scura'||(S.a==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);const R=document.documentElement;R.dataset.theme=d?'dark':'light';R.dataset.c=S.c==='azzurro'?'azzurro':'caldo';COV=COVS[R.dataset.c];$('meta[name=theme-color]').content=getComputedStyle(R).getPropertyValue('--bg').trim()}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',tema);
 async function dai(blob,name){const f=new File([blob],name,{type:blob.type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}scarica(blob,name)}
 function scarica(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
@@ -308,6 +311,7 @@ document.addEventListener('click',e=>{
   if('exp'in D)return dai(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}),'pila-'+new Date().toLocaleDateString('sv')+'.json');
   if('wipe'in D){if(!D.sure){D.sure=1;b.firstChild.textContent='Tocca di nuovo per svuotarla';return}db.items=[];save();chiudi();return toast('Prova svuotata')}
   if(D.a){S.a=D.a;save();tema();return imposta()}
+  if(D.col){S.c=D.col;save();tema();const y=$('#panel').scrollTop;render();imposta();$('#panel').scrollTop=y;return}
   if(D.dt){S.vt=D.dt;save();return imposta()}
   if(D.dr){S.vr=D.dr;save();return imposta()}
   if(D.cat){const on=S.cats.includes(D.cat);if(on&&S.cats.length===1)return toast('Tieni almeno una categoria');S.cats=on?S.cats.filter(x=>x!==D.cat):[...S.cats,D.cat];save();const y=$('#panel').scrollTop;render();imposta();$('#panel').scrollTop=y;return}

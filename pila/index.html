@@ -8,18 +8,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pila">
-<meta name="theme-color" content="#F7F8FA">
+<meta name="theme-color" content="#F6F3EF">
 <title>Pila (prova)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#F7F8FA;--card:#E5EAF0;--ink:#27313F;--mute:#556172;--acc:#9FB0C6;--hi:#F9C594;--hi2:#EDA25C;--star:#5C718D;--k:#27313F;--dim:1;color-scheme:light;--h:'Familjen Grotesk',system-ui,sans-serif}
-:root[data-theme=dark]{--bg:#1C222A;--card:#29313C;--ink:#E8ECF1;--mute:#A8B3C1;--hi:#F0B580;--hi2:#F0B580;--star:#B4C2D4;--dim:.92;color-scheme:dark}
-/* prova dei colori caldi di MyLib: si vede solo aprendo la pagina con #caldi */
-:root[data-p=caldi]{--bg:#F6F1EA;--card:#EAE0D3;--ink:#2A211A;--mute:#6B5D4F;--acc:#DDB78C;--hi:#F0A95B;--hi2:#C96F2B;--star:#9A6235;--k:#2A1C10}
-:root[data-p=caldi][data-theme=dark]{--bg:#14110F;--card:#28211B;--ink:#F3ECE4;--mute:#B3A595;--acc:#C79A6B;--hi:#F0A14A;--hi2:#F0A14A;--star:#D8B48A}
+:root{--bg:#F6F3EF;--card:#EAE5DE;--ink:#483F37;--mute:#6C6258;--acc:#CFC0AE;--hi:#E9C39C;--hi2:#CE9A6E;--star:#8E7A67;--sv:#DDA270;--av:#CBD0C6;--k:#3F362E;--dim:1;color-scheme:light;--h:'Familjen Grotesk',system-ui,sans-serif}
+:root[data-theme=dark]{--bg:#2B2622;--card:#39332E;--ink:#E4DCD2;--mute:#B4A99C;--acc:#B3A18D;--hi:#D9B08A;--hi2:#D9B08A;--star:#C7B39C;--sv:#DDAE82;--dim:.92;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Figtree',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -49,7 +46,7 @@ main{padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset
 #head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
 #head h1{flex:1;font-size:38px}
 #head small{font:600 15px 'Figtree';color:var(--mute);margin-left:8px}
-.av{width:44px;height:44px;border-radius:22px;background:#C2D5D3;color:var(--k);font-weight:700;display:grid;place-items:center;flex:none}
+.av{width:44px;height:44px;border-radius:22px;background:var(--av);color:var(--k);font-weight:700;display:grid;place-items:center;flex:none}
 #chips{display:flex;gap:8px;margin-bottom:16px;position:relative}
 .chip{display:flex;align-items:center;gap:6px}.chip svg.i{width:17px;height:17px;transition:transform .15s}.chip[aria-expanded=true] svg.i{transform:rotate(180deg)}
 .fm{position:absolute;left:0;top:50px;z-index:6;width:230px;background:var(--bg);border-radius:16px;padding:6px;box-shadow:0 0 0 1px color-mix(in srgb,var(--mute) 22%,transparent),0 12px 34px rgba(20,26,34,.2)}
@@ -64,7 +61,7 @@ main{padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset
 .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sub{min-height:24px;padding-top:7px;font-size:13px;color:var(--mute);display:flex;align-items:center}
 .stars{position:relative;display:inline-block;width:80px;height:15px;flex:none}
-.stars svg{position:absolute;left:0;top:0;width:80px;height:16px;fill:var(--hi)}
+.stars svg{position:absolute;left:0;top:0;width:80px;height:16px;fill:var(--sv)}
 .stars>svg{fill:var(--mute);opacity:.24}
 .stars i{position:absolute;left:0;top:0;height:16px;overflow:hidden}
 .have{width:100%;margin-top:7px;font-size:14px}
@@ -78,7 +75,7 @@ main{padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset
 .top{display:flex;gap:16px;align-items:center}.top>.cb{text-align:left;width:112px;flex:none;border-radius:8px}.top h2{font-size:24px;margin-bottom:4px;overflow-wrap:anywhere}
 .lab{display:flex;flex-direction:column;gap:8px}.lab>b{font-size:16px}
 .rs{position:relative;width:200px;height:44px;touch-action:pan-y;cursor:pointer;border-radius:8px}
-.rs svg{position:absolute;left:0;top:2px;width:200px;height:40px;fill:var(--hi);pointer-events:none}
+.rs svg{position:absolute;left:0;top:2px;width:200px;height:40px;fill:var(--sv);pointer-events:none}
 .rs>svg{fill:var(--mute);opacity:.24}.rs i{position:absolute;left:0;top:0;bottom:0;overflow:hidden;pointer-events:none}
 .rn{min-width:60px;text-align:center;font-size:20px}
 .box{background:var(--card);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:16px}.box .op{background:var(--bg)}.box .op.on{background:var(--hi)}
@@ -153,7 +150,7 @@ const KEY='pila_prova_v1';
 const IC={book:'<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/>',game:'<rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 11v3M5.500 12.500h3M16 12.500h.01M18 11.500h.01"/>',movie:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 12h18"/>',series:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 3l4 5 4-5"/>',board:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/>',friends:'<circle cx="9" cy="9" r="3.500"/><path d="M3 20a6 6 0 0 1 12 0M16 6a3.500 3.500 0 0 1 0 6.500M18 15a6 6 0 0 1 3 5"/>',plus:'<path d="M12 5v14M5 12h14"/>',share:'<path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/>',back:'<path d="M15 5l-7 7 7 7"/>',go:'<path d="M9 5l7 7-7 7"/>',menu:'<path d="M6 9l6 6 6-6"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/>',down:'<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>'};
 const TY={book:{n:'Libri',l:'Libri',one:'un libro',pl:'Letti',st:['Letto','In corso','Da leggere'],who:'Autore'},game:{n:'Giochi',l:'Videogiochi',one:'un videogioco',pl:'Finiti',st:['Finito','In corso','Da giocare'],who:'Piattaforma'},movie:{n:'Film',l:'Film',one:'un film',pl:'Visti',st:['Visto','A metà','Da vedere'],who:'Regia'},series:{n:'Serie',l:'Serie TV',one:'una serie',pl:'Viste',st:['Vista','In corso','Da vedere'],who:'Creatore'},board:{n:'Tavolo',l:'Giochi da tavolo',one:'un gioco da tavolo',pl:'Giocati',st:['Giocato','In corso','Da giocare'],who:'Autore'}};
 const STS=['done','doing','todo','wish'];
-const COV=['#9FB0C6','#F9C594','#D3DBE5','#F1E2BC','#C2D5D3'];
+const COV=['#BCC3C6','#E6C8AA','#DAD4CB','#EBE0CA','#C8CFC5'];
 const SH=['<circle cx="70" cy="34" r="30"/>','<path d="M0 62L50 6l50 56z"/>','<path d="M0 40q25-26 50 0t50 0v30H0z"/>','<rect x="34" y="0" width="32" height="66"/>','<path d="M100 0v70A70 70 0 0 1 30 0z"/>'];
 const STAR='M8 1l2.1 4.6 5 .6-3.7 3.4 1 4.9L8 12l-4.4 2.5 1-4.9L.9 6.2l5-.6z';
 const LOGO='<svg width="38" height="38" viewBox="4 1 56 62" role="img" aria-label="Pila: un film, un gioco e un libro" fill="none" style="display:block"><path d="M54.65 45.5H13.67C6.109999999999999 45.5 6.109999999999999 59.0 13.67 59.0H54.65a1.35 1.35 0 0 0 0 -2.7H16.369999999999997C14.209999999999997 54.275 14.209999999999997 50.225 16.369999999999997 48.2H54.65a1.35 1.35 0 0 0 0 -2.7Z" fill="var(--ink)"/><path d="M17.869999999999997 52.25H50.6" stroke="var(--ink)" stroke-width="1.76" stroke-linecap="round"/><rect x="13" y="27.5" width="38" height="14.5" rx="7.2" fill="var(--star)"/><path d="M17.2 34.75h8.6M21.5 30.45v8.6" stroke="var(--card)" stroke-width="3.02" stroke-linecap="round"/><circle cx="39.9" cy="36.65" r="2" fill="var(--card)"/><circle cx="45.1" cy="32.85" r="2" fill="var(--card)"/><g transform="rotate(-9 28 16)"><rect x="11" y="10" width="34" height="12" rx="3" fill="var(--hi2)"/><path d="M20.00 9.7h4.2l-5 12.6h-4.2Z" fill="var(--card)"/><path d="M29.33 9.7h4.2l-5 12.6h-4.2Z" fill="var(--card)"/><path d="M38.67 9.7h4.2l-5 12.6h-4.2Z" fill="var(--card)"/></g></svg>';
@@ -285,8 +282,7 @@ function imposta(){open_=null;const n=db.items.length;
   <div class="box ls"><details id="av"><summary class="li" style="color:inherit"><span>Avanzate</span>${ic('menu')}</summary><button class="li" data-exp><span>Scarica backup<br><small class="note" style="font-weight:400">Una copia di tutti i tuoi titoli</small></span>${ic('down')}</button><button class="li" data-imp><span>Carica backup<br><small class="note" style="font-weight:400">Da Pila o da MyLib, in formato .json</small></span>${ic('go')}</button><button class="li" data-wipe><span>Svuota questa prova</span></button></details></div>
   <p class="note">${n} titoli salvati solo su questo dispositivo. MyLib non viene toccata.</p>`);
   $('#nm').oninput=e=>{S.name=e.target.value;save();menu()}}
-function tema(){const d=S.a==='scura'||(S.a==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);const R=document.documentElement;R.dataset.theme=d?'dark':'light';R.dataset.p=location.hash==='#caldi'?'caldi':'';$('meta[name=theme-color]').content=getComputedStyle(R).getPropertyValue('--bg').trim()}
-addEventListener('hashchange',tema);
+function tema(){const d=S.a==='scura'||(S.a==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);const R=document.documentElement;R.dataset.theme=d?'dark':'light';$('meta[name=theme-color]').content=getComputedStyle(R).getPropertyValue('--bg').trim()}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',tema);
 async function dai(blob,name){const f=new File([blob],name,{type:blob.type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}scarica(blob,name)}
 function scarica(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
@@ -337,9 +333,10 @@ $('#q').oninput=e=>{ui.q=e.target.value;render()};
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=importa(await f.text());chiudi();toast(`${r.add} titoli caricati${r.dup?`, ${r.dup} c'erano già`:''}${r.bad?`, ${r.bad} non letti`:''}`);riempi()}catch(x){toast('Non è un backup: serve il file .json di Pila o di MyLib')}};
 
 /* ---------- immagine da condividere: si disegna sul dispositivo, le foto non vengono caricate ne' salvate ---------- */
-const FM={storia:[1080,1920],post:[1080,1350],quadrato:[1080,1080]},SC='#27313F',CH='#FFFFFF';
+const FM={storia:[1080,1920],post:[1080,1350],quadrato:[1080,1080]},SC='#3F362E',CH='#FFFFFF';
 /* ogni sfondo: nome, colore in alto, colore in basso, testo, stelle */
-const PAL=[['MyLib',['Scuro','#14110F','#231C17','#F3ECE4','#F0A14A'],['Carta','#F6F1EA','#E9DFD1','#1D1814','#C46A12'],['Mare','#0E2230','#14384A','#EAF4F7','#F0B580'],['Bosco','#10221B','#1B3A2D','#ECF5EE','#E9C46A']],
+const PAL=[['Morbidi',['Cacao','#4A403A','#3B332E','#EDE4DA','#E0B48A'],['Sabbia','#EFE8DE','#E3D9CB','#483F37','#B07C50'],['Nocciola','#CDB9A3','#BBA48C','#3A3029','#FFF3E2'],['Salvia','#C5CCBF','#B3BCAC','#3A3D34','#8A5A34']],
+['MyLib',['Scuro','#14110F','#231C17','#F3ECE4','#F0A14A'],['Carta','#F6F1EA','#E9DFD1','#1D1814','#C46A12'],['Mare','#0E2230','#14384A','#EAF4F7','#F0B580'],['Bosco','#10221B','#1B3A2D','#ECF5EE','#E9C46A']],
 ['Caldi',['Miele','#F6CF73','#EDB84F','#33230F','#8A4B0C'],['Zucca','#EDA057','#DD8238','#2B1A0C','#FFF1DC'],['Terracotta','#CB6F50','#AE5238','#FFF3E8','#FFD18A'],['Vinaccia','#64303A','#431D27','#FBEBE3','#F3B27A']],
 ['Tramonto',['Pesca','#FBE0B4','#F2AE7C','#3A2116','#A84B1C'],['Rosa','#F3C9B4','#D58C86','#3A1B1E','#7E2F35'],['Brace','#D9704F','#6B2A35','#FFF0E2','#FFCF87'],['Notte','#5B3348','#1F1823','#F7E8E6','#F3B27A']],
 ['Pastelli',['Azzurro','#9FB0C6','#9FB0C6',SC,'#FFE0BD'],['Pesca','#F9C594','#F9C594',SC,SC],['Salvia','#C2D5D3','#C2D5D3',SC,'#A65B1B'],['Crema','#F1E2BC','#F1E2BC',SC,'#A65B1B']]];
@@ -351,8 +348,8 @@ const load=(u,x)=>new Promise(r=>{if(!u)return r(null);const m=new Image();if(x)
 const prendi=async u=>{u=url_(u);let m=await load(u,true);if(!m&&/^https/.test(u))m=await load('https://images.weserv.nl/?url='+encodeURIComponent(u.replace(/^https:\/\//,''))+'&w=700&output=jpg',true);return m};
 const nome=k=>k[0]==='f'?'Foto '+(+k[1]+1):{cop:E.i.multi?'Copertine':'Copertina',tit:'Titolo',ste:'Stelle',com:'Commento',ph:'Foto di sfondo'}[k];
 async function editor(src){
-  const i={...src,review:src.review||''},o=S.img||{}; // copia: quello che scrivi qui non cambia la tua libreria
-  E={i,f:FM[o.f]?o.f:'storia',set:PAL[o.set]?o.set:0,bg:PAL[o.set]?.[o.bg]?[o.set,o.bg]:[0,1],cb:o.cb===undefined?'#FFFFFF':o.cb,sel:'cop',moved:false,on:{cop:1,tit:1,ste:(i.multi||[i]).some(x=>x.rating)?1:0,com:i.review?1:0},p:{cop:[.5,.5,1],tit:[.5,.2,1],ste:[.5,.7,1],com:[.5,.8,1]},ex:[],ph:null,pz:1,px:0,py:0,box:{},P:new Map(),im:new Map(),urls:[]};
+  const i={...src,review:src.review||''},o=S.img?.v===2?S.img:{}; // copia: quello che scrivi qui non cambia la tua libreria
+  E={i,f:FM[o.f]?o.f:'storia',set:PAL[o.set]?o.set:0,bg:PAL[o.set]?.[o.bg]?[o.set,o.bg]:[0,1],cb:o.cb===undefined?'#F6EBDD':o.cb,sel:'cop',moved:false,on:{cop:1,tit:1,ste:(i.multi||[i]).some(x=>x.rating)?1:0,com:i.review?1:0},p:{cop:[.5,.5,1],tit:[.5,.2,1],ste:[.5,.7,1],com:[.5,.8,1]},ex:[],ph:null,pz:1,px:0,py:0,box:{},P:new Map(),im:new Map(),urls:[]};
   document.body.classList.add('lock','ed');const d=$('#ed');d.hidden=false;d.classList.remove('giu');
   d.innerHTML=`<div class="bar"><button class="ib" data-x aria-label="Chiudi">${ic('back')}</button><h2>Immagine</h2><button class="ib" data-save aria-label="Scarica">${ic('down')}</button><button class="ib p" data-send aria-label="Condividi" style="background:var(--hi)">${ic('share')}</button></div><div id="stage"><canvas id="cv" aria-label="Anteprima: trascina gli elementi per spostarli, due dita per ingrandirli"></canvas></div>
   <div id="sheet"><button id="hd" data-giu aria-expanded="true" aria-label="Abbassa o alza le opzioni"><i></i><span>Trascina per spostare, due dita per ingrandire</span></button><div id="tools"></div></div>`;
@@ -360,7 +357,7 @@ async function editor(src){
   if(E?.i!==i)return;disponi();draw();
   const me=E;await Promise.all((i.multi||[i]).map(async x=>{const m=await prendi(x.cover);if(E===me&&m){E.im.set(x,m);draw()}}))}
 function edOff(){E?.urls.forEach(u=>URL.revokeObjectURL(u));E=null;$('#ed').hidden=true;$('#ed').innerHTML='';document.body.classList.remove('ed')}
-const ricorda=()=>{S.img={f:E.f,set:E.bg[0],bg:E.bg[1],cb:E.cb};save()};
+const ricorda=()=>{S.img={v:2,f:E.f,set:E.bg[0],bg:E.bg[1],cb:E.cb};save()};
 const alza=(v=!$('#ed').classList.contains('giu'))=>{$('#ed').classList.toggle('giu',v);$('#hd').setAttribute('aria-expanded',!v)};
 function cresci(){const t=$('#mc');if(t){t.style.height='auto';t.style.height=Math.max(76,t.scrollHeight)+'px'}}
 function tools(){

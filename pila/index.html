@@ -171,7 +171,7 @@ const fw=w=>{if(!w)return'';const[y,m]=w.split('-');return m?new Date(+y,+m-1,15
 const url_=u=>/^(https:\/\/|data:image\/)/.test(u||'')?u:'';
 
 /* ---------- dati ---------- */
-let db={v:1,items:[],set:{a:'auto',c:'caldo',cats:Object.keys(TY),vt:'amici',vr:'amici',name:''}};
+let db={v:1,items:[],set:{a:'auto',c:'caldo',cats:Object.keys(TY),name:''}};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.items))db={...d,set:{...db.set,...d.set}}}catch(e){}
 const S=db.set;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Non riesco a salvare: spazio pieno o navigazione privata')}}
@@ -256,10 +256,7 @@ function scheda(id,keep){
   show(`${bar('',`<button class="ib" data-share aria-label="Condividi un'immagine">${ic('share')}</button>`)}
   <div class="top"><button class="cb" data-cover aria-label="Cambia copertina">${cov(i)}</button><div><h2>${esc(i.title)}</h2><p class="note">${det}</p>${i.status==='wish'?'':`<div class="rs" id="rs" role="slider" tabindex="0" aria-label="Voto" aria-valuemin="0" aria-valuemax="5">${five}<i>${five}</i></div><div class="row" style="gap:4px"><button class="ib" data-r="-.25" aria-label="Togli un quarto di stella">−</button><b class="rn" id="rn"></b><button class="ib" data-r=".25" aria-label="Aggiungi un quarto di stella">+</button></div>`}</div></div>
   ${lab('A che punto sei?',ops('st',i.status,STS.map((s,n)=>[s,n<3?T.st[n]:'Wishlist'])))}
-  ${lab('Chi vede il titolo?',ops('vt',i.vt||S.vt,[['amici','Amici'],['io','Solo io']]))}
   ${i.status==='wish'?'':`${lab('La tua recensione',`<textarea id="rev" placeholder="Che cosa ti è rimasto?" aria-label="La tua recensione">${esc(i.review)}</textarea>`)}
-  ${lab('Chi vede la recensione?',ops('vr',i.vr||S.vr,[['amici','Amici'],['io','Solo io']]))}
-  ${lab('Contiene spoiler?',ops('sp',i.spoiler?'si':'no',[['no','No'],['si','Sì, coprila']]))}
   ${x?`<div><a class="big s" data-copy href="${x[1]+encodeURIComponent(i.title)}" target="_blank" rel="noopener">Copia e apri su ${x[0]}</a><p class="note" id="hint" style="text-align:center;margin-top:7px"></p></div>`:''}`}
   <details><summary>Modifica dati</summary><div class="col">${lab('Titolo',`<input type="text" data-f="title" value="${esc(i.title)}" aria-label="Titolo">`)}${lab(T.who,`<input type="text" data-f="${i.type==='game'?'platform':'creator'}" value="${esc(i.type==='game'?i.platform:i.creator)}" aria-label="${T.who}">`)}${lab('Mese',`<input type="month" data-f="when" value="${esc(i.when)}" aria-label="Mese">`)}${i.status==='wish'?'':`<button class="op ${i.rating===0?'on':''}" data-no>Non mi è piaciuto</button>`}${i.type==='game'||i.type==='board'?`<button class="op ${i.coop?'on':''}" data-coop>Si gioca in co-op</button>`:''}<button class="op" data-del>Elimina</button></div></details>`);
   $('#panel').scrollTop=y;voto(i)}
@@ -284,7 +281,6 @@ function imposta(){open_=null;const n=db.items.length;
   ${lab('Il tuo nome',`<input type="text" id="nm" value="${esc(S.name)}" placeholder="Come ti vedranno gli amici" aria-label="Il tuo nome">`)}
   <div class="box">${lab('Aspetto',ops('a',S.a,[['chiara','Chiara'],['scura','Scura'],['auto','Automatica']]),'Automatica segue il telefono o il computer')}${lab('Colori',ops('col',S.c,[['caldo','<span class="dot2"><i style="background:#CFC0AE"></i><i style="background:#E9C39C"></i></span>Marrone'],['azzurro','<span class="dot2"><i style="background:#9FB0C6"></i><i style="background:#F9C594"></i></span>Grigio azzurro']]))}</div>
   <div class="box">${lab('Categorie',`<div class="g" style="grid-template-columns:1fr 1fr">${Object.entries(TY).map(([k,t])=>`<button class="op ${S.cats.includes(k)?'on':''}" aria-pressed="${S.cats.includes(k)}" data-cat="${k}">${t.l}</button>`).join('')}</div>`,'Se ne spegni una, i titoli non si cancellano')}</div>
-  <div class="box">${lab('Chi vede i nuovi titoli?',ops('dt',S.vt,[['amici','Amici'],['io','Solo io']]))}${lab('Chi vede le nuove recensioni?',ops('dr',S.vr,[['amici','Amici'],['io','Solo io']]),'In questa prova non vede niente nessuno: non c\'è ancora il server')}</div>
   <div class="box ls"><details id="av"><summary class="li" style="color:inherit"><span>Avanzate</span>${ic('menu')}</summary><button class="li" data-exp><span>Scarica backup<br><small class="note" style="font-weight:400">Una copia di tutti i tuoi titoli</small></span>${ic('down')}</button><button class="li" data-imp><span>Carica backup<br><small class="note" style="font-weight:400">Da Pila o da MyLib, in formato .json</small></span>${ic('go')}</button><button class="li" data-wipe><span>Svuota questa prova</span></button></details></div>
   <p class="note">${n} titoli salvati solo su questo dispositivo. MyLib non viene toccata.</p>`);
   $('#nm').oninput=e=>{S.name=e.target.value;save();menu()}}
@@ -315,12 +311,10 @@ document.addEventListener('click',e=>{
   if('wipe'in D){if(!D.sure){D.sure=1;b.firstChild.textContent='Tocca di nuovo per svuotarla';return}db.items=[];save();chiudi();return toast('Prova svuotata')}
   if(D.a){S.a=D.a;save();tema();return imposta()}
   if(D.col){S.c=D.col;save();tema();const y=$('#panel').scrollTop;render();imposta();$('#panel').scrollTop=y;return}
-  if(D.dt){S.vt=D.dt;save();return imposta()}
-  if(D.dr){S.vr=D.dr;save();return imposta()}
   if(D.cat){const on=S.cats.includes(D.cat);if(on&&S.cats.length===1)return toast('Tieni almeno una categoria');S.cats=on?S.cats.filter(x=>x!==D.cat):[...S.cats,D.cat];save();const y=$('#panel').scrollTop;render();imposta();$('#panel').scrollTop=y;return}
   if(!i)return;
   if(D.r)return setR((i.rating||0)+ +D.r);
-  if(D.st)i.status=D.st;else if(D.vt)i.vt=D.vt;else if(D.vr)i.vr=D.vr;else if(D.sp)i.spoiler=D.sp==='si';
+  if(D.st)i.status=D.st;
   else if('coop'in D){i.coop=!i.coop;b.classList.toggle('on');save();return}
   else if('no'in D){i.rating=i.rating===0?null:0;b.classList.toggle('on');save();return voto(i)}
   else if('cover'in D)return copertina(i);

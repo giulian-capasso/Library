@@ -109,6 +109,7 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:600;
 .row.w{flex-wrap:wrap}
 .gr{display:flex;flex-direction:column;gap:10px;background:var(--bg);border-radius:18px;padding:14px}.gr h3{display:flex;align-items:center;gap:10px;font-size:16px;margin:0}.gr h3 svg{width:22px;height:30px;flex:none}.gr .note{margin:-4px 0 0}.gr .op:not(.on){background:var(--card)}
 .th{position:relative;width:64px;height:64px;flex:none}.th img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}.th button{position:absolute;top:-12px;right:-12px;width:44px;height:44px;display:grid;place-items:center}.th button i{width:26px;height:26px;border-radius:13px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:600 18px/1 Figtree,sans-serif}
+.fm_{width:60px;height:56px;padding:0;display:grid;place-items:center}.fm_ i{border:2px solid currentColor;border-radius:4px;box-sizing:border-box}
 .sw{width:40px;height:40px;border-radius:20px;flex:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mute) 45%,transparent)}.sw.on{outline:3px solid var(--ink);outline-offset:2px}.sw.q{width:44px;height:44px;border-radius:12px}
 .pk{position:relative;background:conic-gradient(#e8604c,#f6cf73,#7fb07a,#6f9fc9,#a574b8,#e8604c);cursor:pointer}.pk input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 input[type=range]{width:100%;accent-color:var(--star);height:34px;margin:0}
@@ -352,13 +353,13 @@ const raccolta=l=>{const t=new Set(l.map(i=>i.type));return{multi:l,title:t.size
 let E=null;
 const load=(u,x)=>new Promise(r=>{if(!u)return r(null);const m=new Image();if(x)m.crossOrigin='anonymous';m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u});
 const prendi=async u=>{u=url_(u);let m=await load(u,true);if(!m&&/^https/.test(u))m=await load('https://images.weserv.nl/?url='+encodeURIComponent(u.replace(/^https:\/\//,''))+'&w=700&output=jpg',true);return m};
-const nome=k=>k[0]==='f'?'Foto piccola '+(+k[1]+1):{cop:E.i.multi?'Copertine':'Copertina',tit:'Titolo',ste:'Stelle',com:'Commento',ph:'Foto di sfondo'}[k];
+const nome=k=>k[0]==='f'?'Foto '+(+k[1]+1):{cop:E.i.multi?'Copertine':'Copertina',tit:'Titolo',ste:'Stelle',com:'Commento',ph:'Foto di sfondo'}[k];
 async function editor(src){
   const i={...src,review:src.review||''},o=S.img?.v===2?S.img:{}; // copia: quello che scrivi qui non cambia la tua libreria
   E={i,f:FM[o.f]?o.f:'storia',set:PAL[o.set]?o.set:0,bg:PAL[o.set]?.[o.bg]?[o.set,o.bg]:[0,1],cb:o.cb===undefined?'#F6EBDD':o.cb,sel:'cop',moved:false,on:{cop:1,tit:1,ste:(i.multi||[i]).some(x=>x.rating)?1:0,com:i.review?1:0},p:{cop:[.5,.5,1],tit:[.5,.2,1],ste:[.5,.7,1],com:[.5,.8,1]},ex:[],ph:null,pz:1,px:0,py:0,box:{},P:new Map(),im:new Map(),urls:[]};
   document.body.classList.add('lock','ed');const d=$('#ed');d.hidden=false;d.classList.remove('giu');
   d.innerHTML=`<div class="bar"><button class="ib" data-x aria-label="Chiudi">${ic('back')}</button><h2>Immagine</h2><button class="ib" data-save aria-label="Scarica">${ic('down')}</button><button class="ib p" data-send aria-label="Condividi" style="background:var(--hi)">${ic('share')}</button></div><div id="stage"><canvas id="cv" aria-label="Anteprima: trascina gli elementi per spostarli, due dita per ingrandirli"></canvas></div>
-  <div id="sheet"><button id="hd" data-giu aria-expanded="true" aria-label="Abbassa o alza le opzioni"><i></i><span>Trascina per spostare, due dita per ingrandire</span></button><div id="tools"></div></div>`;
+  <div id="sheet"><button id="hd" data-giu aria-expanded="true" aria-label="Abbassa o alza le opzioni"><i></i><span>${matchMedia('(pointer:coarse)').matches?'Un dito per spostare, due per ingrandire':'Trascina per spostare, rotella per ingrandire'}</span></button><div id="tools"></div></div>`;
   tools();try{await Promise.all([document.fonts.load('700 60px "Familjen Grotesk"'),document.fonts.load('500 40px Figtree')])}catch(e){}
   if(E?.i!==i)return;disponi();draw();
   const me=E;await Promise.all((i.multi||[i]).map(async x=>{const m=await prendi(x.cover);if(E===me&&m){E.im.set(x,m);draw()}}))}
@@ -372,18 +373,16 @@ function tools(){
   <label class="fl"><em>Titolo</em><input type="text" id="mt" maxlength="80" value="${esc(E.i.title)}"></label>
   <label class="fl"><em>Commento</em><textarea id="mc" maxlength="1500" rows="2">${esc(E.i.review)}</textarea></label>
   <div class="fl"><em>Sfondo del commento</em><div class="row w"><button class="op ${E.cb?'':'on'}" aria-pressed="${!E.cb}" data-cb="">Nessuno</button>${BOX.map(([n,c])=>`<button class="sw ${E.cb===c?'on':''}" aria-pressed="${E.cb===c}" data-cb="${c}" aria-label="${n}" style="background:${c}"></button>`).join('')}<label class="sw pk ${E.cb&&!BOX.some(x=>x[1]===E.cb)?'on':''}"><input type="color" id="cc" value="${E.cb||'#F6CF73'}" aria-label="Scegli un altro colore"></label></div></div>
-  <div class="gr" role="group" aria-label="Sfondo"><h3><svg viewBox="0 0 22 30" aria-hidden="true"><rect x="1" y="1" width="20" height="28" rx="4" fill="var(--hi)" stroke="var(--ink)" stroke-width="2"/></svg>Sfondo</h3><p class="note">Riempie tutta l'immagine, dietro a tutto.</p>
+  <div class="gr" role="group" aria-label="Sfondo"><h3><svg viewBox="0 0 22 30" aria-hidden="true"><rect x="1" y="1" width="20" height="28" rx="4" fill="var(--hi)" stroke="var(--ink)" stroke-width="2"/></svg>Sfondo</h3>
    <div class="row w"><button class="op ${E.ph?'':'on'}" aria-pressed="${!E.ph}" data-sf="c">Colore</button>${E.ph||E.pk?`<button class="op ${E.ph?'on':''}" aria-pressed="${!!E.ph}" data-sf="f">Foto di sfondo</button>`:fo('Foto di sfondo')}</div>
    ${E.ph?`<div class="row w"><span class="th"><img src="${E.ph.src}" alt="La foto di sfondo"></span>${fo('Cambia')}</div>`:`<div class="row w">${set.slice(1).map((p,n)=>{const on=E.bg[0]===E.set&&E.bg[1]===n+1;return`<button class="sw q ${on?'on':''}" aria-pressed="${on}" data-bg="${n+1}" aria-label="${p[0]}" style="background:${p[1]}"></button>`}).join('')}<button class="ib" data-pal aria-label="Altri colori">${ic('go')}</button></div>`}</div>
-  <div class="gr" role="group" aria-label="Foto piccole"><h3><svg viewBox="0 0 22 30" aria-hidden="true"><rect x="1" y="1" width="20" height="28" rx="4" fill="none" stroke="var(--ink)" stroke-width="2"/><rect x="6" y="14" width="10" height="10" rx="2" fill="var(--hi2)"/></svg>Foto piccole</h3><p class="note">Stanno sopra lo sfondo, vicino alla copertina. Le sposti con un dito.</p>
-   <div class="row w" style="gap:14px">${E.ex.map((m,n)=>`<span class="th"><img src="${m.src}" alt="Foto piccola ${n+1}"><button data-fx="${n}" aria-label="Togli la foto piccola ${n+1}"><i>×</i></button></span>`).join('')}${E.ex.length<3?`<label class="op">${ic('plus')}Aggiungi<input type="file" id="fe" accept="image/*" aria-label="Aggiungi una foto piccola"></label>`:''}</div></div>
+  <div class="gr" role="group" aria-label="Foto"><h3><svg viewBox="0 0 22 30" aria-hidden="true"><rect x="1" y="1" width="20" height="28" rx="4" fill="none" stroke="var(--ink)" stroke-width="2"/><rect x="6" y="14" width="10" height="10" rx="2" fill="var(--hi2)"/></svg>Foto</h3>
+   <div class="row w" style="gap:14px">${E.ex.map((m,n)=>`<span class="th"><img src="${m.src}" alt="Foto ${n+1}"><button data-fx="${n}" aria-label="Togli la foto ${n+1}"><i>×</i></button></span>`).join('')}${E.ex.length<3?`<label class="op">${ic('plus')}Aggiungi<input type="file" id="fe" accept="image/*" aria-label="Aggiungi una foto"></label>`:''}</div></div>
   <div class="fl"><em>Che cosa mostrare</em><div class="row w">${['cop','tit','ste','com'].map(k=>b('e',k,E.on[k],nome(k))).join('')}</div></div>
-  <div class="fl"><em>Formato</em><div class="row w">${Object.keys(FM).map(k=>b('f',k,E.f===k,k[0].toUpperCase()+k.slice(1))).join('')}</div></div>
-  <label class="fl"><em>Grandezza: <span id="sn"></span></em><input type="range" id="sz" min=".2" max="3" step=".01"></label>
+  <div class="fl"><em>Formato</em><div class="row w">${Object.entries(FM).map(([k,[w,h]])=>`<button class="op fm_ ${E.f===k?'on':''}" aria-pressed="${E.f===k}" data-f="${k}" aria-label="${k[0].toUpperCase()+k.slice(1)}, ${{storia:'9:16',post:'4:5',quadrato:'1:1'}[k]}"><i style="width:${w/60}px;height:${h/60}px"></i></button>`).join('')}</div></div>
   <button class="op" data-auto>Rimetti in ordine</button>
   <p class="note">Le foto restano su questo dispositivo: non vengono caricate.</p>`;
-  $('#tools').scrollTop=y;cresci();scelto()}
-function scelto(){$('#sn').textContent=nome(E.sel).toLowerCase();$('#sz').value=E.sel==='ph'?E.pz:E.p[E.sel][2]}
+  $('#tools').scrollTop=y;cresci()}
 function wrap(c,t,w,max){const o=[];for(const par of String(t).split('\n')){let l='';for(const x of par.split(/\s+/)){const n=l?l+' '+x:x;if(l&&c.measureText(n).width>w){o.push(l);l=x}else l=n}o.push(l)}if(o.length>max){o.length=max;o[max-1]=o[max-1].replace(/.{0,2}$/,'…')}return o}
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
 function fit(c,m,x,y,w,h){const k=Math.max(w/m.width,h/m.height),W=w/k,H=h/k;c.drawImage(m,(m.width-W)/2,(m.height-H)/2,W,H,x,y,w,h)}
@@ -435,28 +434,30 @@ ed.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!E)ret
   else return;
   tools();draw()});
 ed.addEventListener('input',e=>{const t=e.target,v=t.value;if(!E)return;
-  if(t.id==='sz'){if(E.sel==='ph')E.pz=Math.max(1,+v);else E.p[E.sel][2]=+v;E.moved=true}
-  else if(t.id==='cc')E.cb=v.toUpperCase();
+  if(t.id==='cc')E.cb=v.toUpperCase();
   else if(t.id==='mt'||t.id==='mc'){const k=t.id==='mt'?'tit':'com';E.i[k==='tit'?'title':'review']=v;const on=v.trim()?1:0,b=ed.querySelector(`[data-e=${k}]`);E.on[k]=on;b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',!!on);cresci();if(!E.moved)disponi()}
   else return;draw()});
 ed.addEventListener('change',async e=>{const t=e.target;if(t.id==='cc'){ricorda();return tools()}if(t.id!=='fo'&&t.id!=='fe')return;const f=t.files[0];if(!f)return;const m=await apri(f);if(!m)return;
   E.off=0;if(t.id==='fo'){E.ph=E.pk=m;E.pz=1;E.px=E.py=0}else{const n=E.ex.push(m)-1;E.p['f'+n]=[.72-.2*n,.8,.8];E.sel='f'+n;if(!E.moved)disponi()}tools();draw()});
 /* dita e mouse sull'immagine */
+const tocca=p=>['com','ste','tit','f2','f1','f0','cop'].find(k=>{const b=E.box[k];return b&&p[0]>b[0]-16&&p[0]<b[0]+b[2]+16&&p[1]>b[1]-16&&p[1]<b[1]+b[3]+16});
+const scala=s=>{if(E.sel==='ph')E.pz=Math.min(3,Math.max(1,s));else E.p[E.sel][2]=Math.min(3,Math.max(.2,s));E.moved=true};
 const pt=e=>{const b=$('#cv').getBoundingClientRect(),k=$('#cv').width/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
 ed.addEventListener('pointerdown',e=>{if(!e.target.closest('#stage'))return;$('#stage').setPointerCapture(e.pointerId);const p=pt(e);E.P.set(e.pointerId,p);
   const suX=E.kx&&Math.hypot(p[0]-E.kx[0],p[1]-E.kx[1])<E.kx[2];E.tx=E.P.size===1&&suX;if(E.tx)return;
-  if(E.P.size===1){const h=['com','ste','tit','f2','f1','f0','cop'].find(k=>{const b=E.box[k];return b&&p[0]>b[0]-16&&p[0]<b[0]+b[2]+16&&p[1]>b[1]-16&&p[1]<b[1]+b[3]+16});E.drag=h||(E.ph?'ph':null);E.off=!h;E.raw=h?E.p[h].slice(0,2):null;if(E.drag&&E.drag!==E.sel){E.sel=E.drag;scelto()}draw()}
-  else if(E.P.size===2){const a=[...E.P.values()];E.d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);E.s0=E.sel==='ph'?E.pz:E.p[E.sel][2]}});
+  if(E.P.size===1){const h=tocca(p);E.drag=h||(E.ph?'ph':null);E.off=!h;E.raw=h?E.p[h].slice(0,2):null;if(E.drag&&E.drag!==E.sel)E.sel=E.drag;draw()}
+  else if(E.P.size===2){const a=[...E.P.values()];if(!E.drag||E.drag==='ph')E.sel=tocca([(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2])||(E.ph?'ph':E.sel);E.off=0;E.d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);E.s0=E.sel==='ph'?E.pz:E.p[E.sel][2]}});
 ed.addEventListener('pointermove',e=>{if(!E||!E.P.has(e.pointerId))return;const p=pt(e),o=E.P.get(e.pointerId),[W,H]=FM[E.f];E.P.set(e.pointerId,p);
-  if(E.P.size===2){const a=[...E.P.values()],s=Math.min(3,Math.max(.2,E.s0*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/(E.d0||1)));if(E.sel==='ph')E.pz=Math.max(1,s);else E.p[E.sel][2]=s;E.moved=true;E.drag=null;E.g=null;scelto()}
+  if(E.P.size===2){const a=[...E.P.values()],s=E.s0*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/(E.d0||1);scala(s);E.drag=null;E.g=null}
   else if(E.drag==='ph'){E.px+=p[0]-o[0];E.py+=p[1]-o[1]}
   else if(E.drag){const q=E.p[E.drag],w=E.raw,u=W/$('#cv').getBoundingClientRect().width,g=[0,0];w[0]+=(p[0]-o[0])/W;w[1]+=(p[1]-o[1])/H;
     [W,H].forEach((L,n)=>{g[n]=Math.abs(w[n]-.5)*L<8*u?1:0;q[n]=g[n]?.5:Math.min(1,Math.max(0,w[n]))});if(g[0]&&!E.g?.[0]||g[1]&&!E.g?.[1])vibra();E.g=g;E.moved=true}
   else return;draw()});
 for(const n of['pointerup','pointercancel'])ed.addEventListener(n,e=>{if(!E)return;const p=E.P.get(e.pointerId);E.P.delete(e.pointerId);if(E.tx&&p){E.tx=0;if(n==='pointerup'&&E.kx&&Math.hypot(p[0]-E.kx[0],p[1]-E.kx[1])<E.kx[2])return togli(+E.sel[1])}if(!E.P.size)E.drag=null;if(E.g){E.g=null;draw()}});
+ed.addEventListener('wheel',e=>{if(!E||!e.target.closest('#stage'))return;e.preventDefault();const h=tocca(pt(e))||(E.ph?'ph':null);if(!h)return;E.sel=h;E.off=0;scala((h==='ph'?E.pz:E.p[h][2])*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*(e.ctrlKey?.01:.002)));draw()},{passive:false});
 /* le opzioni si abbassano con uno swipe, cosi' l'immagine cresce */
 let sy=null;
-ed.addEventListener('touchstart',e=>{sy=null;if(e.touches.length===1&&e.target.closest('#sheet')&&e.target.type!=='range'&&($('#tools').scrollTop<=0||e.target.closest('#hd')))sy=e.touches[0].clientY},{passive:true});
+ed.addEventListener('touchstart',e=>{sy=null;if(e.touches.length===1&&e.target.closest('#sheet')&&($('#tools').scrollTop<=0||e.target.closest('#hd')))sy=e.touches[0].clientY},{passive:true});
 ed.addEventListener('touchend',e=>{if(sy===null||!E)return;const d=e.changedTouches[0].clientY-sy,giu=$('#ed').classList.contains('giu');if(!giu&&d>45){document.activeElement?.blur?.();alza(true)}else if(giu&&d<-25)alza(false);else return;if(e.target.closest('#hd')){E.sw=1;setTimeout(()=>{if(E)E.sw=0},400)}},{passive:true});
 
 tema();render();riempi();try{navigator.storage?.persist?.()}catch(e){}
